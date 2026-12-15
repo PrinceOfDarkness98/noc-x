@@ -1446,4 +1446,7 @@ if build_tests
   )
 endif # build_tests
 
-alias_target('generated-headers', _generated_headers)
+# Empty when git is unavailable (e.g. Nix sandbox builds).
+if _generated_headers.length() > 0
+  alias_target('generated-headers', _generated_headers)
+endif

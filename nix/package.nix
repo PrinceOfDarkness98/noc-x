@@ -23,9 +23,9 @@
   pixman,
   pcre2,
   uthash,
-  xcb-util,
-  xcb-util-image,
-  xcb-util-renderutil,
+  libxcb-util,
+  libxcb-image,
+  libxcb-render-util,
   sdbus-cpp_2,
   systemd,
   pipewire,
@@ -120,9 +120,9 @@ lib.warnIf cudaSupport
     pixman
     pcre2
     uthash
-    xcb-util
-    xcb-util-image
-    xcb-util-renderutil
+    libxcb-util
+    libxcb-image
+    libxcb-render-util
     sdbus-cpp_2
     systemd
     pipewire
