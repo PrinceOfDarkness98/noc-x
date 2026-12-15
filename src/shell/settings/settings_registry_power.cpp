@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -85,6 +86,37 @@ namespace settings::registry {
         IdleBehaviorsSetting{.items = cfg.idle.behaviors},
         "idle behavior timeout command resume screen lock dpms suspend lock_and_suspend caffeine"
     ));
+
+    // X11 screen saver and DPMS timeouts, applied with xset while manage_screen_blanking is on.
+    const SettingVisibility blankingManaged = [](const Config& c) { return c.idle.manageScreenBlanking; };
+    entries.push_back(makeEntry(
+        SettingsSection::Power, "screen-blanking", tr("settings.schema.idle.manage-screen-blanking.label"),
+        tr("settings.schema.idle.manage-screen-blanking.description"), {"idle", "manage_screen_blanking"},
+        ToggleSetting{cfg.idle.manageScreenBlanking}, "screen blanking screensaver dpms xset monitor power"
+    ));
+    const auto addTimeout = [&](std::string_view key, std::string_view path, std::int32_t value, bool advanced) {
+      const std::string base = "settings.schema.idle." + std::string(key);
+      constexpr auto kRange = noctalia::config::schema::kScreenBlankingSecondsRange;
+      const int minValue = static_cast<int>(kRange.min.value());
+      const int maxValue = static_cast<int>(kRange.max.value());
+      StepperSetting stepper{
+          .value = std::clamp(static_cast<int>(value), minValue, maxValue),
+          .minValue = minValue,
+          .maxValue = maxValue,
+          .step = 30,
+          .valueSuffix = "s"
+      };
+      auto e = makeEntry(
+          SettingsSection::Power, "screen-blanking", tr(base + ".label"), tr(base + ".description"),
+          {"idle", std::string(path)}, stepper, "screen blanking screensaver dpms xset timeout monitor power", advanced
+      );
+      e.visibleWhen = blankingManaged;
+      entries.push_back(std::move(e));
+    };
+    addTimeout("screen-blank-seconds", "screen_blank_seconds", cfg.idle.screenBlankSeconds, false);
+    addTimeout("dpms-standby-seconds", "dpms_standby_seconds", cfg.idle.dpmsStandbySeconds, true);
+    addTimeout("dpms-suspend-seconds", "dpms_suspend_seconds", cfg.idle.dpmsSuspendSeconds, true);
+    addTimeout("dpms-off-seconds", "dpms_off_seconds", cfg.idle.dpmsOffSeconds, false);
   }
 
 } // namespace settings::registry

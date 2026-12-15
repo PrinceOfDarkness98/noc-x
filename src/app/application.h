@@ -83,6 +83,7 @@
 #include "system/location_service.h"
 #include "system/lock_keys_poll_source.h"
 #include "system/lock_keys_service.h"
+#include "system/screen_blanking.h"
 #include "system/screen_time_service.h"
 #include "system/telemetry_service.h"
 #include "system/weather_poll_source.h"
@@ -408,6 +409,7 @@ private:
   TrayMenu m_trayMenu;
   Wallpaper m_wallpaper;
   SettingsWindow m_settingsWindow;
+  screen_blanking::Manager m_screenBlanking;
   LayerPopupHostRegistry m_layerPopupHosts;
   ColorPickerDialogPopup m_colorPickerDialogPopup;
   GlyphPickerDialogPopup m_glyphPickerDialogPopup;

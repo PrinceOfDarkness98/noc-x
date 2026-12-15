@@ -492,6 +492,11 @@ location = "https://example.invalid/bad"
     c.hooks.commands[0] = {"notify-send hi"};
     c.hooks.commands[2] = {"cmd-a", "cmd-b"};
     c.idle.preActionFadeSeconds = 3.0F;
+    c.idle.manageScreenBlanking = true;
+    c.idle.screenBlankSeconds = 300;
+    c.idle.dpmsStandbySeconds = 0;
+    c.idle.dpmsSuspendSeconds = 900;
+    c.idle.dpmsOffSeconds = 1200;
     // Explicit normalized actions so normalizeIdleBehaviorAction is a no-op on read.
     c.idle.behaviors = {
         {"dim", true, 60, "lock", "", "", true},

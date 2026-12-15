@@ -667,6 +667,7 @@ void Application::initNotificationAndOsd() {
       DeferredCall::callLater([this] { m_settingsWindow.onIdleLiveStatusChanged(); });
     });
     m_idleManager.reload(m_configService.config().idle);
+    m_screenBlanking.sync(m_configService.config().idle);
     try {
       m_screenSaverService = std::make_unique<ScreenSaverService>(m_systemBus.get());
       if (m_screenSaverService->active()) {
@@ -688,6 +689,7 @@ void Application::initNotificationAndOsd() {
         [this] {
           if (m_configService.lastChange().idle) {
             m_idleManager.reload(m_configService.config().idle);
+            m_screenBlanking.sync(m_configService.config().idle);
           }
         },
         "idle"

@@ -753,6 +753,7 @@ _noc_x_sources = files(
   'src/system/v4l2_camera.cpp',
   'src/system/directory_scanner.cpp',
   'src/system/process.cpp',
+  'src/system/screen_blanking.cpp',
   'src/system/desktop_entry.cpp',
   'src/system/freedesktop_key_file.cpp',
   'src/system/desktop_entry_launch.cpp',
@@ -1244,6 +1245,13 @@ if build_tests
     override_options: ['b_ndebug=false'],
   )
   test('idle_manager', idle_manager_exe)
+
+  screen_blanking_exe = executable('screen_blanking_test',
+    sources: files('tests/screen_blanking_test.cpp'),
+    dependencies: noc_x_core_dep,
+    override_options: ['b_ndebug=false'],
+  )
+  test('screen_blanking', screen_blanking_exe)
 
   brightness_service_exe = executable('brightness_service_test',
     sources: files('tests/brightness_service_test.cpp'),

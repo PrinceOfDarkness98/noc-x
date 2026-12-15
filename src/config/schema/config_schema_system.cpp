@@ -333,6 +333,20 @@ namespace noctalia::config::schema {
   const Schema<IdleConfig>& idleSchema() {
     static const Schema<IdleConfig> s = {
         field(&IdleConfig::preActionFadeSeconds, "pre_action_fade_seconds", Range<float>{0.0F, 120.0F}),
+        field(&IdleConfig::manageScreenBlanking, "manage_screen_blanking"),
+        field(&IdleConfig::screenBlankSeconds, "screen_blank_seconds", kScreenBlankingSecondsRange),
+        field(&IdleConfig::dpmsStandbySeconds, "dpms_standby_seconds", kScreenBlankingSecondsRange),
+        field(&IdleConfig::dpmsSuspendSeconds, "dpms_suspend_seconds", kScreenBlankingSecondsRange),
+        field(&IdleConfig::dpmsOffSeconds, "dpms_off_seconds", kScreenBlankingSecondsRange),
+        finalize<IdleConfig>([](IdleConfig& out, std::string_view parentPath, Diagnostics& diag) {
+          if (!out.dpmsTimeoutsOrdered()) {
+            diag.error(
+                joinPath(parentPath, "dpms_standby_seconds"),
+                "non-zero dpms_standby_seconds, dpms_suspend_seconds and dpms_off_seconds must satisfy "
+                "standby <= suspend <= off (0 disables a stage)"
+            );
+          }
+        }),
         // behavior_order is emitted here (vector order); the actual reorder runs
         // last, after the behavior map has been read.
         custom<IdleConfig>(

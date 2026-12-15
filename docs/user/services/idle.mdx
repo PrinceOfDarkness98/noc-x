@@ -19,6 +19,17 @@ behavior_order = ["lock", "screen-off", "suspend"]
 pre_action_fade_seconds = 2.0
 ```
 
+`[idle]` also holds the X11 screen saver and DPMS timeouts. With `manage_screen_blanking = true`, Noc-X applies `screen_blank_seconds`, `dpms_standby_seconds`, `dpms_suspend_seconds` and `dpms_off_seconds` (0 disables a stage; all three DPMS timeouts at 0 disables DPMS; the non-zero DPMS timeouts must satisfy standby ≤ suspend ≤ off, otherwise the config reports an error and nothing is applied) with `xset` at startup and when their values change, not on unrelated reloads. Turning it off stops Noc-X from applying them but does not restore earlier values. Use either these keys or the bspwm plugin's **Prevent screen blanking** option, not both. They are separate from the behaviors below.
+
+```toml
+[idle]
+manage_screen_blanking = true
+screen_blank_seconds = 600
+dpms_standby_seconds = 600
+dpms_suspend_seconds = 600
+dpms_off_seconds = 600
+```
+
 `behavior_order` controls the order named behaviors are evaluated and emitted by Settings. Names not listed are appended after the listed entries; unknown names are ignored.
 
 While a fade is in progress, the overlay is click-through so pointer/keyboard activity still reaches the compositor; if the session becomes active again during that window, the pending command is cancelled. The dim is an **overlay** that covers the full monitor (including the bar).

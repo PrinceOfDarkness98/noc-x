@@ -28,6 +28,7 @@ namespace noctalia::config::schema {
   inline constexpr Range<std::int64_t> kNotificationWidthRange{240, 500, 10};
   inline constexpr Range<std::int64_t> kScreenCornersSizeRange{1, 100, 1};
   inline constexpr Range<std::int64_t> kHotCornersDelayMsRange{0, 2000, 50};
+  inline constexpr Range<std::int64_t> kScreenBlankingSecondsRange{0, 32767, 1}; // xset s / dpms timeouts
   inline constexpr Range<std::int64_t> kClipboardHistoryMaxEntriesRange{
       noctalia::config::kClipboardHistoryMinEntries,
       noctalia::config::kClipboardHistoryMaxEntries,

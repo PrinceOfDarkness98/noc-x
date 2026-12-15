@@ -376,8 +376,17 @@ address          = ""                # e.g. "Toronto, ON"; geocoded when auto_lo
 # Optional `[idle]` keys:
 #   pre_action_fade_seconds: fade a fullscreen surface-color overlay in over this many seconds, then run `command`.
 #                             Use 0 for immediate commands with no overlay. Input during the fade cancels.
+#   manage_screen_blanking: set the X11 screen saver and DPMS timeouts below with xset at startup
+#                           and whenever their values change.
+#   screen_blank_seconds, dpms_standby_seconds, dpms_suspend_seconds, dpms_off_seconds: 0 disables.
+#     Non-zero DPMS timeouts must satisfy standby <= suspend <= off, otherwise the config reports an error and nothing is applied.
 # [idle]
 # pre_action_fade_seconds = 2.0
+# manage_screen_blanking = false
+# screen_blank_seconds = 600
+# dpms_standby_seconds = 600
+# dpms_suspend_seconds = 600
+# dpms_off_seconds = 600
 
 [idle.behavior.lock]
 timeout = 600

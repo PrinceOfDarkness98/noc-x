@@ -368,6 +368,28 @@ struct IdleConfig {
   /// from transparent to opaque over this many seconds, then runs `command`. Compositor activity during
   /// the fade cancels. When 0, the idle command runs immediately with no overlay.
   float preActionFadeSeconds = 2.0F;
+  /// When true, the shell applies the X11 screen saver and DPMS timeouts below with `xset` at startup
+  /// and whenever their values change. 0 disables a timeout.
+  bool manageScreenBlanking = false;
+  std::int32_t screenBlankSeconds = 600;
+  std::int32_t dpmsStandbySeconds = 600;
+  std::int32_t dpmsSuspendSeconds = 600;
+  std::int32_t dpmsOffSeconds = 600;
+
+  /// X11 DPMSSetTimeouts rejects non-zero timeouts unless standby <= suspend <= off; a 0 stage is exempt.
+  [[nodiscard]] bool dpmsTimeoutsOrdered() const noexcept {
+    std::int32_t previous = 0;
+    for (const std::int32_t timeout : {dpmsStandbySeconds, dpmsSuspendSeconds, dpmsOffSeconds}) {
+      if (timeout == 0) {
+        continue;
+      }
+      if (timeout < previous) {
+        return false;
+      }
+      previous = timeout;
+    }
+    return true;
+  }
 
   bool operator==(const IdleConfig&) const = default;
 };

@@ -1509,6 +1509,7 @@
         "privacy": "Privacy",
         "profile": "Profile",
         "providers": "Providers",
+        "screen-blanking": "Screen Blanking",
         "screen-corners": "Screen Corners",
         "screen-time": "Screen Time",
         "screenshot": "Screenshot",
@@ -2588,9 +2589,29 @@
           "description": "Named idle actions with presets (lock, screen off, suspend) or custom commands, timeouts, resume pairing, and order",
           "label": "Behaviors"
         },
+        "dpms-off-seconds": {
+          "description": "DPMS off timeout in seconds (0 disables this stage). Non-zero timeouts must satisfy standby ≤ suspend ≤ off",
+          "label": "Monitor off after"
+        },
+        "dpms-standby-seconds": {
+          "description": "DPMS standby timeout in seconds (0 disables this stage). Non-zero timeouts must satisfy standby ≤ suspend ≤ off",
+          "label": "Monitor standby after"
+        },
+        "dpms-suspend-seconds": {
+          "description": "DPMS suspend timeout in seconds (0 disables this stage). Non-zero timeouts must satisfy standby ≤ suspend ≤ off",
+          "label": "Monitor suspend after"
+        },
+        "manage-screen-blanking": {
+          "description": "Set the X11 screen saver and DPMS timeouts below with xset at startup and whenever they change",
+          "label": "Manage screen blanking"
+        },
         "pre-action-fade": {
           "description": "Seconds of fullscreen dim before the idle command (0 disables)",
           "label": "Idle Dim"
+        },
+        "screen-blank-seconds": {
+          "description": "X11 screen saver timeout in seconds (0 disables blanking)",
+          "label": "Blank screen after"
         }
       },
       "keybinds": {
