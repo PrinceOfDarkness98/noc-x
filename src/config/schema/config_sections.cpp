@@ -70,6 +70,7 @@ namespace noctalia::config::schema {
         t.push_back(makeSection("control_center", &Config::controlCenter, controlCenterSchema()));
         t.push_back(makeSection("plugins", &Config::plugins, pluginsSchema()));
         t.push_back(makeSection("hooks", &Config::hooks, hooksSchema()));
+        t.push_back(makeSection("system_settings", &Config::systemSettings, systemSettingsSchema()));
 
         return t;
       }();

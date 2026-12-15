@@ -196,6 +196,12 @@ namespace settings::registry {
           mon.netTxCriticalThreshold, noctalia::sysmon::thresholdProfile(Stat::NetTx), false, "MB/s"
       );
     }
+    entries.push_back(makeEntry(
+        SettingsSection::System, "system-settings", tr("settings.schema.system-settings.enabled.label"),
+        tr("settings.schema.system-settings.enabled.description"), {"system_settings", "enabled"},
+        ToggleSetting{cfg.systemSettings.enabled},
+        "system settings window displays xrandr monitor arrangement bspwm sxhkd system-settings-open"
+    ));
   }
 
   void addHookSettings(std::vector<SettingEntry>& entries, const Config& cfg) {

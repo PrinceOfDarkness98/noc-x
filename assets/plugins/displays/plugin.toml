@@ -1,11 +1,11 @@
 id = "x11/displays"
 name = "Displays · XRandR"
-version = "1.1.0"
+version = "1.2.0"
 plugin_api = 60
 author = "CodyWan1990"
 description = "Arrange displays, preview changes and restore the confirmed layout at startup."
 icon = "device-desktop"
-dependencies = ["python3", "xrandr"]
+dependencies = ["python3", "xrandr", "xrdb"]
 
 [[panel]]
 id = "settings"

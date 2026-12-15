@@ -1,9 +1,9 @@
 id = "x11/bspwm"
 name = "bspwm"
-version = "1.0.0"
+version = "2.0.0"
 plugin_api = 60
 author = "CodyWan1990"
-description = "Adjust window layout, gaps and borders, and manage workspaces across monitors."
+description = "Manage workspaces across monitors and prevent screen blanking."
 icon = "layout-board"
 dependencies = ["python3", "bspc"]
 

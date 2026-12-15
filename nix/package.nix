@@ -51,6 +51,7 @@
   makeWrapper,
   git,
   bspwm,
+  xset,
   gsettings-desktop-schemas,
   autoAddDriverRunpath,
   rev ? "unknown",
@@ -84,7 +85,7 @@ lib.warnIf cudaSupport
 
   postFixup = ''
     wrapProgram $out/bin/noc-x \
-      --suffix PATH : ${lib.makeBinPath [ git bspwm ]} \
+      --suffix PATH : ${lib.makeBinPath [ git bspwm xset ]} \
       --prefix XDG_DATA_DIRS : "${glib.getSchemaDataDirPath gsettings-desktop-schemas}"
 
     $out/bin/noc-x completions bash | install -D /dev/stdin $out/share/bash-completion/completions/noc-x

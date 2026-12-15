@@ -1,5 +1,5 @@
-local state, tab, message, busy, generation = nil, 1, "", false, 0
-local draft, targets, newName, newOutput, confirm = {}, {}, "", "", nil
+local state, message, busy, generation = nil, "", false, 0
+local targets, newName, newOutput, confirm = {}, "", "", nil
 local render
 
 local function run(action, value)
@@ -13,14 +13,14 @@ local function run(action, value)
             message = data and data.error or "Cannot read bspwm. Check that bspc is installed."
         else
             state = data
-            draft, targets, newName, newOutput, confirm = table.clone(data.values), {}, "", data.outputs[1], nil
+            targets, newName, newOutput, confirm = {}, "", data.outputs[1], nil
             generation += 1
             message = data.warning ~= "" and data.warning or (action == "list" and "" or "Saved")
         end
         render()
     end
     local argv = {"python3", noctalia.pluginDir() .. "/bspwm_config.py", action, noctalia.pluginDataDir()}
-    if value then table.insert(argv, noctalia.json.encode(value)) end
+    if value ~= nil then table.insert(argv, noctalia.json.encode(value)) end
     if not noctalia.runAsync(argv, finished, 20000) then finished({}) end
 end
 
@@ -39,34 +39,6 @@ end
 
 local function label(text)
     return ui.label({text = text, flexGrow = 1})
-end
-
-local function options(rows, buttons)
-    for _, field in ipairs({
-        {"window_gap", "Window gap (px)"}, {"border_width", "Border width (px)"}, {"split_ratio", "Split ratio"},
-        {"automatic_scheme", "Automatic split", {"longest_side", "alternate", "spiral"}},
-        {"initial_polarity", "Initial polarity", {"first_child", "second_child"}},
-        {"single_monocle", "Monocle for a single window"}, {"gapless_monocle", "Remove gaps in monocle"},
-        {"borderless_monocle", "Remove borders in monocle"}, {"focus_follows_pointer", "Focus follows pointer"},
-        {"prevent_blanking", "Prevent screen blanking"},
-    }) do
-        local key, text, choices = unpack(field)
-        local control
-        if choices then
-            control = selectValue(choices, draft[key], function(v) draft[key] = v end)
-        elseif type(state.values[key]) == "boolean" then
-            control = ui.toggle({checked = draft[key], onChange = function(v) draft[key] = v == "true" render() end})
-        else
-            control = ui.input({key = key .. generation, width = 120, value = tostring(draft[key]),
-                onChange = function(v) draft[key] = tonumber(v) or v end})
-        end
-        table.insert(rows, row({label(text), control}))
-    end
-    table.insert(buttons, button("Apply options", function()
-        local changes = {}
-        for key, v in pairs(draft) do if v ~= state.values[key] then changes[key] = v end end
-        if next(changes) then run("apply", changes) end
-    end, "primary"))
 end
 
 local function workspaces(rows, buttons)
@@ -110,14 +82,15 @@ end
 render = function()
     local rows, buttons = {}, {button("Refresh", function() run("list") end)}
     if state then
-        if tab == 1 then options(rows, buttons) else workspaces(rows, buttons) end
+        table.insert(rows, row({label("Prevent screen blanking"), ui.toggle({checked = state.values.prevent_blanking,
+            enabled = not busy, onChange = function(v) run("blanking", v == "true") end})}))
+        workspaces(rows, buttons)
     end
     panel.render(ui.column({flexGrow = 1, padding = 16, gap = 10}, {
-        row({ui.label({text = "bspwm", fontSize = 22, fontWeight = "bold", flexGrow = 1}),
-            ui.segmented({options = {"Window options", "Workspaces"}, selectedIndex = tab - 1,
-                onChange = function(v) tab = tonumber(v) + 1 render() end})}),
-        ui.label({text = "Saved changes are restored when this plugin starts."}),
-        ui.scroll({key = "tab" .. tab, flexGrow = 1, gap = 8}, rows),
+        ui.label({text = "bspwm", fontSize = 22, fontWeight = "bold"}),
+        ui.label({text = "Saved changes are restored when this plugin starts. Gaps, borders, rules and focus "
+            .. "settings are in System Settings.", maxLines = 2}),
+        ui.scroll({key = "workspaces", flexGrow = 1, gap = 8}, rows),
         ui.label({text = message, maxLines = 2}),
         ui.row({justify = "end", gap = 8}, buttons),
     }))

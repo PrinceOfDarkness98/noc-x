@@ -10,6 +10,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines and [ARCHITECT
 - Refinement of the surfaces that already exist: bars and their widgets, dock, launcher, control center, notifications, wallpaper, lock screen, idle behavior, session actions, clipboard history, OSDs, tray, and desktop widgets.
 - Configuration keys that expose behavior Noc-X already implements, plus IPC actions for state it already tracks.
 - X11 display handling and bspwm integration through `CompositorPlatform`.
+- An opt-in **System Settings** window (`[system_settings] enabled`, off by default) that gathers the optional X11 desktop controls: display arrangement, scaling and profiles through the bundled XRandR plugin, screen blanking, bspwm layout settings, window rules and sxhkd keybinds written to Noc-X-owned files that bspwmrc and sxhkd load. With it disabled, Settings and the shell behave as before.
 - Correct behavior on scaled outputs, multiple monitors, hotplug, and across the supported compositors.
 - Theming, palettes, and templates that keep the desktop visually consistent.
 - Plugin API surface that lets features outside the core live as plugins.

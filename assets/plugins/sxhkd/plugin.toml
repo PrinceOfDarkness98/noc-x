@@ -1,9 +1,9 @@
 id = "x11/sxhkd"
 name = "sxhkd"
-version = "1.0.0"
+version = "2.0.0"
 plugin_api = 60
 author = "CodyWan1990"
-description = "Edit keyboard shortcuts and reload the active sxhkd configuration."
+description = "Override, add and unbind sxhkd shortcuts in a Noc-X file loaded before your sxhkdrc."
 icon = "keyboard"
 dependencies = ["python3", "sxhkd"]
 
