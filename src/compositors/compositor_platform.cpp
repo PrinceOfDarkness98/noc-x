@@ -416,7 +416,18 @@ CompositorPlatform::workspaceWindowAssignments(OutputHandle* outputFilter) const
 
 std::function<void()>
 CompositorPlatform::reserveDockSpace(const std::string& connector, std::string_view edge, int depth) {
-  return m_bspwm->reserveDockSpace(connector, edge, depth);
+  auto release = m_bspwm->reserveDockSpace(connector, edge, depth);
+  if (depth <= 0) {
+    return release;
+  }
+  // Counted even when bspwm already had enough padding: the dock's strut still claims that edge.
+  ++*m_dockReservations;
+  return [count = m_dockReservations, release = std::move(release)] {
+    --*count;
+    if (release) {
+      release();
+    }
+  };
 }
 
 std::vector<WorkspaceWindowAssignment>

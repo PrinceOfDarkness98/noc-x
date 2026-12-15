@@ -496,6 +496,13 @@ namespace noctalia::config::schema {
     return s;
   }
 
+  const Schema<SystemSettingsConfig>& systemSettingsSchema() {
+    static const Schema<SystemSettingsConfig> s = {
+        field(&SystemSettingsConfig::enabled, "enabled"),
+    };
+    return s;
+  }
+
   const Schema<AccessibilityConfig>& accessibilitySchema() {
     static const Schema<AccessibilityConfig> s = {
         field(&AccessibilityConfig::uiScale, "ui_scale", kScaleRange),

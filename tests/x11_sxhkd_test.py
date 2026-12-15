@@ -14,8 +14,9 @@ class SxhkdConfig(unittest.TestCase):
     def setUp(self):
         work = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, {'XDG_CONFIG_HOME': str(work), 'DISPLAY': ''}))
-        self.path = work / 'sxhkd/sxhkdrc'
-        self.path.parent.mkdir()
+        self.work = work
+        self.path = work / 'noc-x/sxhkd/noc-x.sxhkdrc'
+        self.path.parent.mkdir(parents=True)
         self.target = work / 'main.conf'
         self.path.symlink_to(self.target)
         self.original = (
@@ -49,10 +50,11 @@ class SxhkdConfig(unittest.TestCase):
 
     def test_stale_revisions_and_incomplete_bindings_leave_file_alone(self):
         config = main(['list'])
-        for keys, command in [('super + {b,c}', 'test'), ('# comment', 'test'), ('super + z', 'test \\'),
-                              ('super + z\nother', 'test')]:
+        for keys, command in [('# comment', 'test'), ('super + z', 'test \\'), ('super + z\nother', 'test')]:
             with self.assertRaises(ValueError):
                 self.change('save', config, -1, 'Applications', keys, command)
+        self.assertEqual(self.change('save', config, -1, 'Applications', 'super + {b,c}', 'test')['conflicts'][0]['keys'],
+                         'super + {b,c}')
         self.assertEqual(self.target.read_bytes(), self.original)
         changed = self.original + b'# External edit\n'
         self.target.write_bytes(changed)
@@ -89,8 +91,9 @@ class SxhkdConfig(unittest.TestCase):
     def test_recorded_chord_conflicts_ignore_modifier_order_and_spacing(self):
         self.target.write_bytes(b'## Windows\ncontrol+super+q\n    close-window\n')
         config = main(['list'])
-        with self.assertRaisesRegex(ValueError, 'already in this config'):
-            self.change('save', config, -1, 'Windows', 'super + ctrl + q', 'other')
+        self.assertEqual(self.change('save', config, -1, 'Windows', 'super + ctrl + q', 'other')['conflicts'],
+                         [{'keys': 'control+super+q', 'command': 'close-window', 'label': '', 'source': 'noc-x'}])
+        self.assertEqual(self.target.read_bytes(), b'## Windows\ncontrol+super+q\n    close-window\n')
         released = self.change('save', config, -1, 'Windows', 'super + ctrl + @q', 'other')
         self.assertEqual(len(released['bindings']), 2)
 
@@ -157,8 +160,7 @@ class SxhkdConfig(unittest.TestCase):
         saved = self.change('save', config, group['line'], group['section'], arrows, cmd)
         self.assertEqual(saved['bindings'][0]['layout'], 'Arrow keys')
         self.assertEqual(main(['direction', arrows, cmd, 'Vim keys'])['chord'], keys)
-        with self.assertRaisesRegex(ValueError, 'already in this config'):
-            self.change('save', saved, -1, 'Windows', 'shift + alt + ~@Left', 'other')
+        self.assertIn('conflicts', self.change('save', saved, -1, 'Windows', 'shift + alt + ~@Left', 'other'))
         with self.assertRaisesRegex(ValueError, 'shortcut has changed'):
             self.change('remove', saved, f'{group["line"]}:1')
 
@@ -170,6 +172,60 @@ class SxhkdConfig(unittest.TestCase):
                             'bspc node -f {west,south,north,east}', '')
         self.assertEqual(len(focus['bindings']), 3)
         self.assertEqual(focus['bindings'][2]['layout'], 'Arrow keys')
+
+
+class SxhkdOverrides(unittest.TestCase):
+    def setUp(self):
+        work = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(os.environ, {'XDG_CONFIG_HOME': str(work), 'DISPLAY': ''}))
+        self.generated = work / 'noc-x/sxhkd/noc-x.sxhkdrc'
+        self.user = work / 'sxhkd/sxhkdrc'
+        self.user.parent.mkdir()
+        self.original = b'# Apps\nsuper + Return\n\tkitty\n\nsuper + a ; b\n\tchain\n'
+        self.user.write_bytes(self.original)
+
+    def change(self, operation, snapshot, *args):
+        return main([operation, snapshot['path'], snapshot['revision'], *map(str, args)])
+
+    def rows(self, snapshot):
+        return [(row['source'], row['keys'], row['command'], row['shadowed']) for row in snapshot['bindings']]
+
+    def test_overrides_and_unbinds_go_to_the_generated_file_and_win(self):
+        config = main(['list'])
+        self.assertEqual(config['path'], str(self.generated))
+        self.assertTrue(config['first'])
+        self.assertEqual(self.rows(config), [('user', 'super + Return', 'kitty', False),
+                                             ('user', 'super + a ; b', 'chain', False)])
+        asked = self.change('save', config, -1, 'Apps', 'super + Return', 'alacritty')
+        self.assertEqual(asked['conflicts'][0]['source'], 'user')
+        self.assertFalse(self.generated.exists())
+        replaced = self.change('replace', config, -1, 'Apps', 'super + Return', 'alacritty')
+        unbound = self.change('replace', replaced, -1, 'Unbound', 'super + a', 'true')
+        self.assertEqual(self.rows(unbound), [
+            ('noc-x', 'super + Return', 'alacritty', False), ('noc-x', 'super + a', 'true', False),
+            ('user', 'super + Return', 'kitty', True), ('user', 'super + a ; b', 'chain', True)])
+        self.assertEqual(self.user.read_bytes(), self.original)
+        self.assertEqual(self.generated.stat().st_mode & 0o777, 0o644)
+        restored = self.change('remove', unbound, unbound['bindings'][1]['line'])
+        self.assertEqual(self.rows(restored)[-1], ('user', 'super + a ; b', 'chain', False))
+
+    def test_generated_file_loses_when_sxhkd_loads_it_after_the_user_file(self):
+        listing = helper['listing']
+        self.generated.parent.mkdir(parents=True)
+        source = b'super + Return\n\talacritty\n'
+        snapshot = listing(self.generated, [self.user, self.generated], source, True)
+        self.assertFalse(snapshot['first'])
+        self.assertEqual(self.rows(snapshot)[0], ('noc-x', 'super + Return', 'alacritty', True))
+        missing = listing(self.generated, [self.user], source, True)
+        self.assertFalse(missing['loaded'])
+
+    def test_replace_drops_generated_duplicates_of_the_new_hotkey(self):
+        self.generated.parent.mkdir(parents=True)
+        self.generated.write_bytes(b'## Apps\nctrl + super + e\n\tfiles\n\nsuper + t\n\tterm\n')
+        config = main(['list'])
+        moved = self.change('replace', config, config['bindings'][1]['line'], 'Apps', 'super + control + e', 'term')
+        self.assertEqual([(row['keys'], row['command']) for row in moved['bindings'] if row['source'] == 'noc-x'],
+                         [('super + control + e', 'term')])
 
 
 if __name__ == "__main__":

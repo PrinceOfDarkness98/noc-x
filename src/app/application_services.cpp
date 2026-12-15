@@ -881,6 +881,7 @@ void Application::initStyleThemeAndDisplay() {
     syncX11Outputs();
     m_gammaService.onOutputsChanged();
     m_pluginServiceHost.onOutputChange();
+    m_systemSettingsWindow.onOutputsChanged();
     if (m_brightnessService) {
       m_brightnessService->onOutputsChanged();
     }
@@ -1213,6 +1214,7 @@ void Application::initAuxServicesAndHooks() {
     m_bar.refresh();
     m_trayMenu.onThemeChanged();
     m_settingsWindow.onThemeChanged();
+    m_systemSettingsWindow.requestRedraw();
     scheduleGreeterAutoSync();
     // Icons that follow the color scheme re-render once the palette settles, not on every fade frame.
     if (!m_themeService.transitioning() && updateIconColorScheme()) {

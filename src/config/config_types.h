@@ -2035,6 +2035,13 @@ struct AccessibilityConfig {
   bool operator==(const AccessibilityConfig&) const = default;
 };
 
+// Opt-in System Settings window (display, bspwm and sxhkd controls).
+struct SystemSettingsConfig {
+  bool enabled = false;
+
+  bool operator==(const SystemSettingsConfig&) const = default;
+};
+
 struct HotCornersConfig {
   bool enabled = false;
   // Hold time in the corner before the action runs. 0 = trigger immediately on enter.
@@ -2084,6 +2091,7 @@ struct Config {
   ControlCenterConfig controlCenter;
   PluginsConfig plugins;
   AccessibilityConfig accessibility;
+  SystemSettingsConfig systemSettings;
 };
 // Which top-level config sections changed across a reload. Default-constructed
 // to all-true (conservative: "assume everything changed") so any path that does
@@ -2118,6 +2126,7 @@ struct ConfigChangeSet {
   bool hotCorners = true;
   bool storage = true;
   bool accessibility = true;
+  bool systemSettings = true;
 
   bool any() const noexcept {
     return bars
@@ -2148,7 +2157,8 @@ struct ConfigChangeSet {
         || plugins
         || hotCorners
         || storage
-        || accessibility;
+        || accessibility
+        || systemSettings;
   }
 };
 

@@ -52,6 +52,7 @@ namespace noctalia::config::schema {
   void liftTemplateConfigCustomColors(const toml::table& root, Config& config, Diagnostics& diag);
   const Schema<ShellConfig>& shellSchema();
   const Schema<AccessibilityConfig>& accessibilitySchema();
+  const Schema<SystemSettingsConfig>& systemSettingsSchema();
 
   // Bar is handled at the config root (named [bar.<name>] tables + an `order`
   // array live on Config::bars directly, not in a section struct), so its

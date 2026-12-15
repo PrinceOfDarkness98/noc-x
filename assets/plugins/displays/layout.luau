@@ -3,6 +3,8 @@ local layout = {}
 function layout.size(output)
     local width, height = string.match(output.mode, "(%d+)x(%d+)")
     width, height = tonumber(width) or 1280, tonumber(height) or 720
+    local scale = output.scale or 1
+    width, height = math.round(width * scale), math.round(height * scale)
     if output.rotation == "left" or output.rotation == "right" then return height, width end
     return width, height
 end

@@ -1520,6 +1520,7 @@
         "session-panel": "Session Panel",
         "shape": "Shape",
         "system": "System",
+        "system-settings": "System Settings",
         "theme": "Theme",
         "toasts": "Toasts",
         "transition": "Transition",
@@ -1861,15 +1862,14 @@
       },
       "plugins": {
         "configure": "Configure",
-        "displays": "Displays · XRandR",
-        "sxhkd": "Edit sxhkd shortcuts",
-        "enable-sxhkd": "Enable sxhkd editor",
-        "enable-displays": "Enable XRandR controls",
         "delete": "Delete",
         "delete-confirm-desc": "This plugin will be uninstalled and removed from disk.",
         "delete-confirm-title": "Delete \"{name}\"?",
         "deprecated": "deprecated",
+        "displays": "Displays · XRandR",
         "empty": "No enabled plugins.",
+        "enable-displays": "Enable XRandR controls",
+        "enable-sxhkd": "Enable sxhkd editor",
         "held-back": "older version",
         "held-back-hint": "v{version} needs plugin API {required}; this Noctalia supports up to {current}. Upgrade Noctalia to get it.",
         "incompatible-plugin-api": "incompatible plugin API",
@@ -1877,6 +1877,7 @@
         "requires": "Requires: {dependencies}",
         "search-empty": "No plugins match \"{query}\".",
         "search-placeholder": "Search installed plugins",
+        "sxhkd": "Edit sxhkd shortcuts",
         "title": "Plugins",
         "update-all": "Update all ({count})",
         "update-available": "update available",
@@ -3891,6 +3892,12 @@
           "label": "Battery Warning Threshold"
         }
       },
+      "system-settings": {
+        "enabled": {
+          "description": "Enable the separate System Settings window for display arrangement, scaling and profiles. Open it with noc-x msg system-settings-open.",
+          "label": "System Settings window"
+        }
+      },
       "templates": {
         "builtin-ids": {
           "description": "Toggle bundled app templates to render on each theme change",
@@ -5424,6 +5431,471 @@
       "unknown-cpu": "Unknown CPU",
       "unknown-distro": "Unknown distro",
       "unknown-gpu": "Unknown GPU"
+    }
+  },
+  "system-settings": {
+    "badges": {
+      "shadowed": "Shadowed"
+    },
+    "bspwm": {
+      "colors": {
+        "mode": {
+          "custom": "Custom",
+          "custom-description": "Your colours are set here and the bspwm template is off. Choose Palette to follow the theme again.",
+          "label": "Colour source",
+          "palette": "Palette",
+          "palette-description": "The bspwm template follows the Noc-X palette. Choose Custom to set your own colours.",
+          "template-off": "Colours come from bspwmrc. Choose Custom to set them here, or turn on the bspwm template in Settings → Templates."
+        }
+      },
+      "errors": {
+        "color": "Enter a colour as #rrggbb.",
+        "colors-unavailable": "Could not read the current border colours from bspwm."
+      },
+      "install": {
+        "copy": "Copy lines",
+        "install": "Install",
+        "manual": "Noc-X cannot edit {path} safely (it is missing, a symbolic link, or not a regular file you own). Add these lines to the end of your bspwmrc so bspwm loads these settings at startup.",
+        "not-installed": "bspwm does not load these settings at startup yet. Install adds the two lines below to the end of {path}; changes apply live either way."
+      },
+      "keywords": "tiling window manager gaps padding borders colors colours split monocle focus pointer bspc bspwmrc",
+      "owner": {
+        "shadowed": "A later line in bspwmrc sets this again at startup.",
+        "user": "Set in bspwmrc."
+      },
+      "padding": {
+        "dock": "A dock reserves screen space, so it manages padding. Padding settings are locked while the dock is open."
+      },
+      "restart": {
+        "button": "Restart bspwm",
+        "caption": "Restarting reruns your whole bspwmrc. Desktops from bspc monitor -d are reset, rules and settings made only at runtime are cleared, and its startup commands run again.",
+        "confirm": "Confirm: rerun all of bspwmrc and reset desktops",
+        "done": "bspwm restarted.",
+        "notice": "bspc cannot unset {settings}. The value from bspwmrc, or bspwm's default, returns when bspwm restarts."
+      },
+      "sections": {
+        "borders": "Borders",
+        "colors": "Colours",
+        "focus": "Focus & pointer",
+        "gaps": "Gaps",
+        "monocle": "Monocle",
+        "padding": "Padding",
+        "splits": "Splits"
+      },
+      "settings": {
+        "active_border_color": {
+          "description": "Border colour of the focused window on an unfocused monitor",
+          "label": "Active border"
+        },
+        "automatic_scheme": {
+          "description": "How new windows split the focused one",
+          "label": "Automatic split"
+        },
+        "border_width": {
+          "description": "Width of window borders, in pixels",
+          "label": "Border width"
+        },
+        "borderless_monocle": {
+          "description": "Remove borders of tiled windows in the monocle layout",
+          "label": "No borders in monocle"
+        },
+        "borderless_singleton": {
+          "description": "Remove the border of the only window on the only monitor",
+          "label": "No border for a single window"
+        },
+        "bottom_padding": {
+          "description": "Space kept free at the bottom of every monitor",
+          "label": "Bottom padding"
+        },
+        "click_to_focus": {
+          "description": "Mouse button that focuses a window",
+          "label": "Click to focus"
+        },
+        "focus_follows_pointer": {
+          "description": "Focus the window under the pointer",
+          "label": "Focus follows pointer"
+        },
+        "focused_border_color": {
+          "description": "Border colour of the focused window",
+          "label": "Focused border"
+        },
+        "gapless_monocle": {
+          "description": "Remove gaps of tiled windows in the monocle layout",
+          "label": "No gaps in monocle"
+        },
+        "initial_polarity": {
+          "description": "Which side a new window takes when it splits a single window",
+          "label": "New window side"
+        },
+        "left_padding": {
+          "description": "Space kept free at the left of every monitor",
+          "label": "Left padding"
+        },
+        "normal_border_color": {
+          "description": "Border colour of windows that are not focused",
+          "label": "Unfocused border"
+        },
+        "pointer_follows_focus": {
+          "description": "Move the pointer to the centre of a newly focused window",
+          "label": "Pointer follows focus"
+        },
+        "pointer_follows_monitor": {
+          "description": "Move the pointer to the centre of a newly focused monitor",
+          "label": "Pointer follows monitor"
+        },
+        "pointer_modifier": {
+          "description": "Key held to move or resize windows with the mouse",
+          "label": "Pointer modifier"
+        },
+        "presel_feedback_color": {
+          "description": "Colour of the area where the next window will open",
+          "label": "Preselection"
+        },
+        "right_padding": {
+          "description": "Space kept free at the right of every monitor",
+          "label": "Right padding"
+        },
+        "single_monocle": {
+          "description": "Use the monocle layout when a workspace has one tiled window",
+          "label": "Monocle for a single window"
+        },
+        "split_ratio": {
+          "description": "Share of the space the existing window keeps when a new one opens",
+          "label": "Split ratio"
+        },
+        "swallow_first_click": {
+          "description": "Do not pass on the click that focuses a window",
+          "label": "Swallow focusing click"
+        },
+        "top_padding": {
+          "description": "Space kept free at the top of every monitor",
+          "label": "Top padding"
+        },
+        "window_gap": {
+          "description": "Space between tiled windows, in pixels",
+          "label": "Window gap"
+        }
+      },
+      "status": {
+        "reading": "Reading bspwm settings…"
+      },
+      "title": "bspwm",
+      "values": {
+        "alternate": "Alternate",
+        "any": "Any button",
+        "button1": "Left button",
+        "button2": "Middle button",
+        "button3": "Right button",
+        "control": "Control",
+        "first_child": "First (left or top)",
+        "lock": "Caps Lock",
+        "longest_side": "Longest side",
+        "mod1": "Alt",
+        "mod2": "Mod2",
+        "mod3": "Mod3",
+        "mod4": "Super",
+        "mod5": "Mod5",
+        "none": "None",
+        "second_child": "Second (right or bottom)",
+        "shift": "Shift",
+        "spiral": "Spiral"
+      }
+    },
+    "categories": {
+      "input-output": "Input & Output",
+      "window-manager": "Window Manager"
+    },
+    "displays": {
+      "canvas": {
+        "empty": "Enable a display to arrange it.",
+        "extend": "Extend right",
+        "hint": "Drag a display to move it; edges snap together. The star marks the primary display. Changes are tested after Apply.",
+        "refresh": "Refresh"
+      },
+      "confirm": {
+        "countdown": "The previous layout returns in {seconds} seconds.",
+        "keep": "Keep changes",
+        "revert": "Revert now",
+        "title": "Keep this display layout?"
+      },
+      "dpi": {
+        "description": "Xft.dpi for applications started afterwards. Applied immediately and restored at login.",
+        "label": "Font DPI",
+        "unset": "Not set"
+      },
+      "enabled": {
+        "description": "Whether this display is part of the desktop",
+        "label": "Enabled"
+      },
+      "errors": {
+        "plugin-missing": "The Displays · XRandR plugin files are not available. Enable the plugin and try again.",
+        "position": "Positions must be whole numbers from 0 to 32767.",
+        "xrandr": "Unable to run xrandr. Check that python3 and xrandr are installed."
+      },
+      "keywords": "display displays monitor monitors screen xrandr resolution refresh rate rotation scale dpi primary arrangement profile night light brightness blanking dpms",
+      "mode": {
+        "description": "Output mode reported by XRandR",
+        "label": "Resolution"
+      },
+      "output": {
+        "description": "The display the settings below apply to. Click a display in the arrangement to select it.",
+        "label": "Display"
+      },
+      "plugin": {
+        "enable": "Enable Displays · XRandR",
+        "enabling": "Enabling…",
+        "not-installed": "The bundled Displays · XRandR plugin is not installed, so display arrangement is unavailable.",
+        "required": "Display arrangement uses the bundled Displays · XRandR plugin, which is not enabled."
+      },
+      "position": {
+        "description": "Top-left corner of the display in desktop pixels",
+        "label": "Position"
+      },
+      "primary": {
+        "description": "Applications open on the primary display when they have no other preference",
+        "label": "Primary display"
+      },
+      "profiles": {
+        "confirm-delete": "Confirm delete",
+        "current": "Connected now: {outputs}",
+        "delete": "Delete",
+        "empty": "No saved profiles yet. Keeping a tested layout saves it for the connected displays.",
+        "name-placeholder": "Profile name",
+        "rename": "Rename",
+        "save": "Save current",
+        "save-description": "Stores the layout in use as the profile for the connected displays, replacing any profile for the same displays. Profiles are applied when these displays are connected.",
+        "save-label": "Save current layout",
+        "save-name": "Save"
+      },
+      "refresh": {
+        "description": "Refresh rates available for the selected resolution",
+        "label": "Refresh rate",
+        "value": "{rate} Hz"
+      },
+      "rotation": {
+        "description": "Rotate the picture for displays mounted sideways or upside down",
+        "inverted": "Inverted",
+        "label": "Rotation",
+        "left": "Left",
+        "normal": "Normal",
+        "right": "Right"
+      },
+      "scale": {
+        "description": "XRandR scale factor. Above 1× shows more of the desktop at a smaller size; below 1× enlarges it.",
+        "label": "Scale"
+      },
+      "sections": {
+        "arrangement": "Arrangement",
+        "blanking": "Screen Blanking",
+        "night-light": "Night Light and Brightness",
+        "output": "Selected display",
+        "profiles": "Profiles",
+        "scaling": "Scaling"
+      },
+      "status": {
+        "reading": "Reading displays…",
+        "saved": "Layout saved to the profile for these displays.",
+        "testing": "Testing the layout…"
+      },
+      "title": "Displays"
+    },
+    "errors": {
+      "helper": "The settings helper failed. Check that Python 3 is installed.",
+      "helper-format": "The settings helper returned data in an unexpected format.",
+      "helper-timeout": "The settings helper did not answer in time."
+    },
+    "keybinds": {
+      "conflict": {
+        "noc-x": "{keys} runs {action}. Replace removes it.",
+        "replace": "Replace",
+        "title": "This hotkey is already used:",
+        "user": "{keys} runs {action} in your sxhkdrc. Replace shadows it."
+      },
+      "daemon": {
+        "not-running": "sxhkd is not running on this display. Changes apply when it starts.",
+        "order": "sxhkd was not started with the Noc-X file first, so these changes are ignored. Start it as sxhkd -c {path} ~/.config/sxhkd/sxhkdrc."
+      },
+      "form": {
+        "add-title": "New shortcut",
+        "command": {
+          "description": "Shell command run by /bin/sh",
+          "label": "Command"
+        },
+        "default-section": "General",
+        "edit-title": "Edit shortcut",
+        "keys": {
+          "description": "sxhkd hotkey, such as super + Return",
+          "label": "Hotkey"
+        },
+        "label": {
+          "description": "Shown in this list",
+          "label": "Name",
+          "placeholder": "Optional"
+        },
+        "override-title": "Override shortcut",
+        "record": "Record",
+        "record-window": "Noc-X shortcut",
+        "save": "Save",
+        "section": {
+          "description": "Heading in the Noc-X file",
+          "label": "Section"
+        }
+      },
+      "keywords": "sxhkd shortcuts hotkeys keys keyboard bindings chord unbind override",
+      "list": {
+        "add": "Add shortcut",
+        "confirm-remove": "Confirm remove",
+        "edit": "Edit",
+        "override": "Override",
+        "remove": "Remove",
+        "unbind": "Unbind",
+        "unbound": "{keys} (unbound)"
+      },
+      "sections": {
+        "shortcuts": "Shortcuts"
+      },
+      "source": {
+        "noc-x": "{keys} · Noc-X",
+        "user": "{keys} · sxhkdrc"
+      },
+      "status": {
+        "reloaded": "Saved and reloaded sxhkd.",
+        "saved": "Saved."
+      },
+      "title": "Keybinds",
+      "unbound-label": "Unbound: {action}",
+      "unbound-section": "Unbound"
+    },
+    "window": {
+      "title": "System Settings"
+    },
+    "window-rules": {
+      "consequences": {
+        "border": {
+          "description": "Draw a border around the window",
+          "label": "Border"
+        },
+        "center": {
+          "description": "Center the window when it floats",
+          "label": "Center"
+        },
+        "desktop": {
+          "description": "Workspace to place the window on, such as ^3 or a name",
+          "label": "Workspace"
+        },
+        "focus": {
+          "description": "Focus the window when it opens",
+          "label": "Focus"
+        },
+        "follow": {
+          "description": "Focus the workspace the window opens on",
+          "label": "Follow"
+        },
+        "hidden": {
+          "description": "Hide the window",
+          "label": "Hidden"
+        },
+        "honor_size_hints": {
+          "description": "Respect the size hints of the window",
+          "label": "Honor size hints"
+        },
+        "layer": {
+          "description": "Stacking layer",
+          "label": "Layer"
+        },
+        "locked": {
+          "description": "Ignore close requests for the window",
+          "label": "Locked"
+        },
+        "manage": {
+          "description": "Let bspwm manage the window",
+          "label": "Manage"
+        },
+        "marked": {
+          "description": "Mark the window",
+          "label": "Marked"
+        },
+        "monitor": {
+          "description": "Monitor to place the window on, such as a name or ^2",
+          "label": "Monitor"
+        },
+        "node": {
+          "description": "Node to place the window next to",
+          "label": "Node"
+        },
+        "private": {
+          "description": "Keep the window in place when other windows open",
+          "label": "Private"
+        },
+        "rectangle": {
+          "description": "Floating geometry as WxH+X+Y",
+          "label": "Rectangle"
+        },
+        "split_dir": {
+          "description": "Direction of the split the window opens in",
+          "label": "Split direction"
+        },
+        "split_ratio": {
+          "description": "Split ratio between 0 and 1, such as 0.5",
+          "label": "Split ratio"
+        },
+        "state": {
+          "description": "Window state",
+          "label": "State"
+        },
+        "sticky": {
+          "description": "Show the window on every workspace of its monitor",
+          "label": "Sticky"
+        }
+      },
+      "detect": {
+        "button": "Detect window",
+        "waiting": "Click the window to read its class, instance and title. Press Escape to cancel."
+      },
+      "errors": {
+        "no-effects": "Choose at least one setting for the rule.",
+        "too-long": "These settings take {bytes} bytes; bspwm keeps at most {limit}. Remove some."
+      },
+      "form": {
+        "add-title": "New rule",
+        "class": {
+          "description": "WM_CLASS class name; empty matches any",
+          "label": "Class"
+        },
+        "edit-title": "Edit rule",
+        "instance": {
+          "description": "WM_CLASS instance name; empty matches any",
+          "label": "Instance"
+        },
+        "name": {
+          "description": "Window title when it opens; empty matches any",
+          "label": "Title"
+        },
+        "one-shot": {
+          "description": "Apply only to the next matching window",
+          "label": "One-shot"
+        },
+        "save": "Save rule",
+        "unset": "—"
+      },
+      "hint": "Rules apply to windows that open after Apply. Later rules override earlier ones for the same setting.",
+      "keywords": "bspwm rules bspc rule class instance title floating workspace desktop sticky",
+      "list": {
+        "add": "Add rule",
+        "confirm-delete": "Confirm delete",
+        "delete": "Delete",
+        "duplicate": "Duplicate",
+        "edit": "Edit",
+        "empty": "No rules yet.",
+        "one-shot": "One-shot"
+      },
+      "sections": {
+        "rules": "Rules"
+      },
+      "status": {
+        "applied": "Rules applied."
+      },
+      "title": "Window Rules"
     }
   },
   "theme": {

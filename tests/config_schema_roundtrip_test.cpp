@@ -515,6 +515,7 @@ location = "https://example.invalid/bad"
         {"DP-1", true, colorSpecFromConfigString("#00ff00"), std::string("/srv/wp1"), std::nullopt, std::nullopt},
     };
     c.accessibility.uiScale = 1.25F;
+    c.systemSettings.enabled = true;
     c.shell.buttonBorders = false;
     c.shell.showCloseButtons = false;
     c.shell.fontFamily = "Inter";

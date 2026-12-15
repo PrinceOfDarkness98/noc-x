@@ -71,6 +71,7 @@
 #include "shell/session/session_action_runner.h"
 #include "shell/settings/settings_window.h"
 #include "shell/switcher/window_switcher.h"
+#include "shell/system_settings/system_settings_window.h"
 #include "shell/tray/tray_menu.h"
 #include "shell/wallpaper/panel/wallpaper_scanner.h"
 #include "shell/wallpaper/wallpaper.h"
@@ -409,6 +410,7 @@ private:
   TrayMenu m_trayMenu;
   Wallpaper m_wallpaper;
   SettingsWindow m_settingsWindow;
+  SystemSettingsWindow m_systemSettingsWindow;
   screen_blanking::Manager m_screenBlanking;
   LayerPopupHostRegistry m_layerPopupHosts;
   ColorPickerDialogPopup m_colorPickerDialogPopup;

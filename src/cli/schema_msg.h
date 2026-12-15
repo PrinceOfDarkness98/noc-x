@@ -811,6 +811,20 @@ namespace noctalia::cli {
         false
     };
     inline constexpr Command status{"status", "Print current state as JSON", {}, {}, {}, {}, {}, false};
+    inline constexpr Command systemSettingsClose{
+        "system-settings-close", "Close the System Settings window", {}, {}, {}, {}, {}, false
+    };
+    inline constexpr Command systemSettingsOpen{"system-settings-open",
+                                                "Open the System Settings window, or focus it if already open",
+                                                {},
+                                                {},
+                                                {},
+                                                {},
+                                                {},
+                                                false};
+    inline constexpr Command systemSettingsToggle{
+        "system-settings-toggle", "Toggle the System Settings window", {}, {}, {}, {}, {}, false
+    };
     inline constexpr Command taskbarCycle{
         "taskbar-cycle",
         "Step to the adjacent task or workspace group in the invoking taskbar",
@@ -1047,6 +1061,9 @@ namespace noctalia::cli {
       msg::settingsOpenWidget,
       msg::settingsToggle,
       msg::status,
+      msg::systemSettingsClose,
+      msg::systemSettingsOpen,
+      msg::systemSettingsToggle,
       msg::taskbarCycle,
       msg::templatesApply,
       msg::themeModeGet,

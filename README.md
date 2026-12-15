@@ -99,15 +99,17 @@ Clear the Settings search box, then scroll down the sidebar to **Plugins**. Enab
 
 You can also open **Settings → System** and look beside the **System** heading. If the button says **Enable XRandR controls**, click it once. The same button now reads **Displays · XRandR**. Click it to open the layout editor.
 
-Drag the monitor boxes into position. Select a monitor to adjust its mode or set it as primary, then click **Preview layout**. Use **Keep changes** within 15 seconds or the previous layout returns. The enabled plugin restores the last confirmed layout when Noc-X starts, provided the same outputs are connected and support the saved modes and refresh rates.
+Drag the monitor boxes into position. Select a monitor to adjust its mode, scale or rotation, or set it as primary, then click **Preview layout**. Use **Keep changes** within 15 seconds or the previous layout returns. A kept layout is saved as the profile for the connected monitors. The enabled plugin applies the matching profile when Noc-X starts and when monitors are connected or disconnected, provided the saved modes and refresh rates are still supported. Layouts saved by plugin version 1.1 are not read; keep the layout once more to save it as a profile.
+
+For a larger editor, turn on **Settings → System → System Settings window** and run `noc-x msg system-settings-open`. Its **Displays** page adds display profiles, font DPI and screen blanking timeouts. Its **bspwm**, **Window Rules** and **Keybinds** pages write Noc-X files that your bspwmrc and sxhkd load. See [System Settings](docs/user/configuration/system-settings.mdx).
 
 All three bundled plugins are available under **Settings → Plugins** and require Python 3.
 
 - **Displays · XRandR** uses the xrandr command for output modes, refresh rates, positions, rotation and primary selection.
-- **bspwm** uses bspc for layout options and workspaces. It restores saved changes on plugin startup. Forget placement clears saved workspace assignments. Enable the separate [bspwm color template](docs/user/theming/app-theming.mdx#bspwm-colors) to follow the palette for borders and split previews.
-- **sxhkd** edits the active configuration from **Settings → Keybinds**. Choose **Edit** or **Add shortcut**, then **Record keys**. Escape cancels capture. Use **Unassigned** to find actions without a binding. Save writes the file, then **Reload sxhkd** activates the changes. Recording requires python-xlib. The application picker uses Python GObject bindings and gtk-launch.
+- **bspwm** uses bspc for workspaces and screen blanking. It restores saved workspace placement on plugin startup. Forget placement clears saved workspace assignments. Gaps, borders, focus settings and window rules are on the System Settings **bspwm** and **Window Rules** pages. Enable the separate [bspwm color template](docs/user/theming/app-theming.mdx#bspwm-colors) to follow the palette for borders and split previews.
+- **sxhkd** edits shortcuts from **Settings → Keybinds**. It writes overrides, new shortcuts and unbinds to a Noc-X file that sxhkd loads before your sxhkdrc, and never changes your sxhkdrc. Choose **Edit**, **Override** or **Add shortcut**, then **Record keys**. Escape cancels capture. Use **Unassigned** to find actions without a binding. Save writes the file, then **Reload sxhkd** activates the changes. sxhkd must be started with the Noc-X file first; see [Keybinds](docs/user/configuration/system-settings.mdx#keybinds). Recording requires python-xlib. The application picker uses Python GObject bindings and gtk-launch.
 
-In **bspwm → Configure → Window options**, turn on **Prevent screen blanking** and click **Apply options**. This uses `xset` to disable the X11 screensaver timeout and automatic monitor power-off (DPMS) where supported. Turning it off restores the previous settings. Noc-X idle actions remain independent.
+In **bspwm → Configure**, turn on **Prevent screen blanking**. This uses `xset` to disable the X11 screensaver timeout and automatic monitor power-off (DPMS) where supported. Turning it off restores the previous settings. Noc-X idle actions remain independent. If `[idle] manage_screen_blanking` is on, changing its timeouts overrides this option, so use only one of the two.
 
 ## Roadmap
 

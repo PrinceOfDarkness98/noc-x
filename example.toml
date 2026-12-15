@@ -581,6 +581,12 @@ show_visualizer = true              # PipeWire audio visualizer beside the playb
 # [[control_center.shortcuts]]
 # type = "session"
 
+# ── System Settings ───────────────────────────────────────────────────────────
+
+# Opt-in window for display arrangement, scaling and profiles (noc-x msg system-settings-open).
+# [system_settings]
+# enabled = false
+
 # ── Hooks ─────────────────────────────────────────────────────────────────────
 
 [hooks]

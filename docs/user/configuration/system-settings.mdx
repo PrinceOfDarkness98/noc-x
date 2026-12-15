@@ -1,0 +1,127 @@
+---
+title: System Settings
+description: The opt-in System Settings window for displays, screen blanking, bspwm layout, window rules and sxhkd keybinds on X11.
+sidebar:
+  order: 6
+---
+
+System Settings is a separate window for the optional X11 desktop controls. It is off by default. While it is off, Settings and the shell behave as before, and the IPC commands below return an error.
+
+```toml
+[system_settings]
+enabled = false   # true enables the window and its IPC commands
+```
+
+You can also turn it on under **Settings → System → System Settings window**. Open it with `noc-x msg system-settings-open`, or bind `system-settings-toggle` to a key. See [Shell IPC](../ipc/shell.mdx).
+
+The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **bspwm** the lines in the generated file.
+
+## Displays
+
+The Displays page is under **Input & Output**. Display changes go through the bundled **Displays · XRandR** plugin (`x11/displays`), which needs Python 3 and `xrandr`. If the plugin is not enabled, the page shows an **Enable Displays · XRandR** button.
+
+- **Arrangement**: drag a display to move it. A dropped display snaps to the nearest edge of another display. **Extend right** places the enabled displays side by side.
+- **Selected display**: enabled, resolution, refresh rate, rotation, scale, primary display and, with **Advanced** on, the position in desktop pixels.
+- **Apply** tests the layout. Click **Keep changes** within 15 seconds or the previous layout returns. Kept layouts are saved as the profile for the connected displays.
+
+**Scale** is the XRandR `--scale` factor. Above 1× the display shows more of the desktop at a smaller size. Below 1× it enlarges the desktop.
+
+**Font DPI** sets `Xft.dpi` with `xrdb -merge` straight away and again at login. It affects applications started afterwards. **Not set** stops Noc-X from setting it at the next login. The value already merged stays until the X session ends.
+
+### Profiles
+
+A profile is a layout for one set of connected displays. Profiles are keyed by the sorted connector names, such as `DP-2,HDMI-1`. When you connect or disconnect a display, the plugin's restore service applies the profile for the new set, if there is one. It skips the change when the current layout already matches. It also skips repeating the same profile within 10 seconds, so applying a profile does not start a loop.
+
+**Save current layout** stores the layout in use under a name, replacing any profile for the same displays. Each profile can be renamed or deleted. Deleting needs a second click.
+
+Profiles and the DPI value are stored in `profiles.json` in the plugin's data directory, `~/.local/state/noc-x/plugins/data/x11/displays/`. A `layout.json` saved by plugin version 1.1 or older is not read; save the layout again to create a profile.
+
+### Night light and brightness
+
+This section shows the existing [Night Light](../services/night-light.mdx) and scheduled [brightness](../services/brightness.mdx) settings. They use the same `[nightlight]` and `[brightness]` keys as the main Settings window and change straight away.
+
+### Screen blanking
+
+This section shows the [idle](../services/idle.mdx) screen blanking keys, the same ones as under **Settings → Power**. They are controlled by `[idle] manage_screen_blanking` alone; `[system_settings]` only decides whether this window shows them. With `manage_screen_blanking` on, Noc-X sets the X11 screen saver and DPMS timeouts with `xset` at startup and whenever these timeouts or `manage_screen_blanking` change. Unrelated configuration changes do not rerun `xset`. The non-zero DPMS timeouts must satisfy standby ≤ suspend ≤ off; otherwise the config reports an error and nothing is applied. Turning `manage_screen_blanking` off stops Noc-X from applying the timeouts but does not restore earlier values.
+
+```toml
+[idle]
+manage_screen_blanking = false
+screen_blank_seconds   = 600   # xset s; 0 disables blanking
+dpms_standby_seconds   = 600   # xset dpms; 0 disables a stage
+dpms_suspend_seconds   = 600
+dpms_off_seconds       = 600   # DPMS is turned off when all three are 0
+```
+
+The bspwm plugin's **Prevent screen blanking** option also uses `xset`. The most recent change wins: changing these timeouts in Noc-X overrides the bspwm option, and turning the bspwm option on overrides the Noc-X timeouts. Turning the bspwm option off later restores the values from before it was turned on. Use one of the two. [Idle behaviors](../services/idle.mdx) such as `screen_off` stay independent of these timeouts.
+
+## bspwm
+
+The **bspwm**, **Window Rules** and **Keybinds** pages are under **Window Manager**. They use helpers bundled with Noc-X and need Python 3, `bspc` and `sxhkd`. The bspwm and sxhkd plugins do not have to be enabled.
+
+Noc-X writes these pages' settings to two files it owns, so it never rewrites your own configuration lines:
+
+| File | Loaded by |
+| --- | --- |
+| `$XDG_CONFIG_HOME/noc-x/bspwm/bspwmrc.sh` | your bspwmrc, from its last line |
+| `$XDG_CONFIG_HOME/noc-x/sxhkd/noc-x.sxhkdrc` | sxhkd, before your sxhkdrc |
+
+Without `XDG_CONFIG_HOME`, both are under `~/.config`. Noc-X rewrites them on every change, so do not edit them by hand.
+
+### Gaps, borders, colours and focus
+
+The page groups the bspwm settings into **Gaps**, **Padding**, **Borders**, **Colours**, **Splits**, **Monocle** and **Focus & pointer**. **Apply** writes the changed settings to the generated file and sets each one in the running bspwm with `bspc config`. A setting bspwm rejects is reported in the notice; the others still apply.
+
+A row with the **Override** badge is set by Noc-X. A **Shadowed** badge means your bspwmrc sets the same key again after the generated file is loaded, so your value wins when bspwm starts. A row that says **Set in bspwmrc** shows the value from your own configuration.
+
+**Reset** removes the setting from the generated file. If your bspwmrc sets that key with a plain `bspc config KEY VALUE` line, Noc-X applies that value straight away. Otherwise bspc has no way to unset it, so the page offers **Restart bspwm**. It needs a second click and runs `bspc wm -r`, which reruns your whole bspwmrc:
+
+- Desktops defined with `bspc monitor -d` are reset to that list.
+- Rules and settings made only at runtime, not in bspwmrc or the generated file, are cleared.
+- The startup commands in bspwmrc run again, so guard programs it starts against running twice.
+
+**Padding** is locked while a dock reserves screen space, because the dock sets the padding of its edge.
+
+**Colour source** switches between **Palette** and **Custom**. Palette shows the colours from the [bspwm template](../theming/app-theming.mdx#bspwm-colors). Custom writes the four border colours to the generated file and removes `bspwm` from `builtin_ids` in `settings.toml`, so the template stops changing them. Switching back to Palette removes the colours from the generated file and adds the template again.
+
+### Loading at startup
+
+Changes apply live, but bspwm reads them at startup only when your bspwmrc loads the generated file. If it does not, the page offers **Install**, which adds these lines to the end of `$XDG_CONFIG_HOME/bspwm/bspwmrc`:
+
+```sh
+# Noc-X: generated settings below
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/noc-x/bspwm/bspwmrc.sh" ] && . "${XDG_CONFIG_HOME:-$HOME/.config}/noc-x/bspwm/bspwmrc.sh"
+```
+
+Install changes nothing when either line is already there, and it keeps the file's permissions. It refuses a bspwmrc that is a symbolic link, is missing, has more than one hard link or belongs to another user. The page then shows the lines with a **Copy lines** button so you can add them yourself. Keep them at the end, so the generated settings win over earlier lines.
+
+## Window Rules
+
+Each rule matches a window by class, instance and title, and sets things such as the workspace, state or layer it opens with. An empty field matches any window. **Detect window** turns the pointer into a crosshair: click a window to fill in its class, instance and title, or press Escape to cancel. **One-shot** applies a rule to the next matching window only.
+
+Rules are listed in file order. When several rules set the same thing for a window, the later rule wins, so use the arrows to reorder them. bspwm stores at most 255 bytes of settings per rule, and the form refuses longer ones.
+
+**Apply** writes the rules to the generated file, removes the rules Noc-X added before from the running bspwm and adds the new list in order. bspwm removes rules by their class, instance and title, so a rule in your bspwmrc with the same three fields is removed too. Noc-X adds those bspwmrc rules back first, in bspwmrc order, as at startup. It can only do that for plain top-level `bspc rule -a` lines; for others the page names the affected class, instance and title, and those rules return at the next bspwm restart. Unchanged one-shot rules are left alone, so only new or edited ones are added again.
+
+If the generated file has lines Noc-X cannot read, the page lists them and refuses to save until you fix or delete them.
+
+## Keybinds
+
+The Keybinds page lists the shortcuts from your sxhkdrc and from the Noc-X file. It never writes your sxhkdrc.
+
+- **Override** copies one of your shortcuts into the Noc-X file, where you can change its command or hotkey.
+- **Unbind** adds the same hotkey to the Noc-X file with the command `true`, which does nothing.
+- **Edit** and **Remove** change the shortcuts in the Noc-X file. Removing an override brings your own shortcut back.
+- **Record** captures the next key combination. It needs python-xlib.
+
+When a new hotkey is already in use, the page lists the other shortcuts and asks before replacing them. **Replace** removes a Noc-X shortcut for that hotkey, or shadows one of yours. A **Shadowed** badge marks a shortcut that never runs because an earlier one takes the same hotkey. After each save, Noc-X sends sxhkd `SIGUSR1` to reload every configuration file.
+
+sxhkd uses the first matching hotkey in the order it loads its files, so it must load the Noc-X file first:
+
+```sh
+sxhkd -c "${XDG_CONFIG_HOME:-$HOME/.config}/noc-x/sxhkd/noc-x.sxhkdrc" "${XDG_CONFIG_HOME:-$HOME/.config}/sxhkd/sxhkdrc"
+```
+
+If the running sxhkd was started another way, the page says that changes are ignored. sxhkd exits when a configuration file it was given is missing, so create an empty Noc-X file before starting it this way. When both files bind the same hotkey, sxhkd logs `Hotkey interference found` at startup. That message is expected for overrides and unbinds and does no harm.
+
+The **sxhkd** plugin panel edits the same Noc-X file.

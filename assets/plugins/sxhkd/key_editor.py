@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List and edit the main sxhkd config, and reload the daemon on this display."""
+"""List sxhkd shortcuts, write overrides to the Noc-X generated config, and reload the daemon on this display."""
 from collections import Counter
 from contextlib import contextmanager, ExitStack
 import fcntl
@@ -36,8 +36,18 @@ DIRECTION_LAYOUTS = {
 }
 
 
+def config_home(env):
+    # An empty XDG_CONFIG_HOME counts as unset, like ${XDG_CONFIG_HOME:-...} in the session script.
+    return Path(env.get('XDG_CONFIG_HOME') or Path(env.get('HOME') or Path.home()) / '.config')
+
+
 def default_config(env):
-    return Path(env.get('XDG_CONFIG_HOME', Path(env.get('HOME') or Path.home()) / '.config')) / 'sxhkd/sxhkdrc'
+    return config_home(env) / 'sxhkd/sxhkdrc'
+
+
+def generated_config(env):
+    """Noc-X owns this file. The session passes it as `sxhkd -c` so its hotkeys win over the user's config."""
+    return config_home(env) / 'noc-x/sxhkd/noc-x.sxhkdrc'
 
 
 def display_name(value):
@@ -46,7 +56,9 @@ def display_name(value):
 
 @contextmanager
 def active_config():
+    """Yield (generated file, files in sxhkd load order, pidfd or None)."""
     display = display_name(os.environ.get('DISPLAY', ''))
+    generated = generated_config(os.environ).resolve()
     with ExitStack() as stack:
         matches = []
         for proc in Path('/proc').iterdir() if display else ():
@@ -64,17 +76,20 @@ def active_config():
                 if display_name(env.get('DISPLAY', '')) != display:
                     continue
                 args = os.fsdecode((proc / 'cmdline').read_bytes()).rstrip('\0').split('\0')[1:]
-                opts, _ = getopt.gnu_getopt(args, 'hvm:t:c:r:s:a:')
+                opts, extras = getopt.gnu_getopt(args, 'hvm:t:c:r:s:a:')
                 configs = [Path(arg) for opt, arg in opts if opt == '-c']
-                path = configs[-1] if configs else default_config(env)
-                if not path.is_absolute():
-                    path = (proc / 'cwd').resolve(strict=True) / path
-                matches.append((path.resolve(), pidfd))
+                # sxhkd loads the -c file first, then the extra files; the first matching hotkey wins.
+                files = [configs[-1] if configs else default_config(env), *map(Path, extras)]
+                cwd = (proc / 'cwd').resolve(strict=True)
+                matches.append(([(path if path.is_absolute() else cwd / path).resolve() for path in files], pidfd))
             except (FileNotFoundError, ProcessLookupError, PermissionError):
                 continue
         if len(matches) > 1:
             raise ValueError('More than one sxhkd daemon is running on this display.')
-        yield matches[0] if matches else (default_config(os.environ).resolve(), None)
+        if matches:
+            yield generated, *matches[0]
+        else:
+            yield generated, [generated, default_config(os.environ).resolve()], None
 
 
 def heading(lines, index):
@@ -128,6 +143,14 @@ def read_config(path):
         if not stat.S_ISREG(info.st_mode):
             raise ValueError('The sxhkd config must be a regular file.')
         return info, stream.read()
+
+
+def read_generated(path):
+    """Read the generated file; Noc-X creates it on the first save."""
+    try:
+        return read_config(path)
+    except FileNotFoundError:
+        return None, b''
 
 
 def split_lines(source):
@@ -362,20 +385,82 @@ def binding_contents(bindings):
 
 
 def write_config(path, info, original, updated):
-    if info.st_uid != os.getuid() or info.st_nlink != 1:
+    if info is not None and (info.st_uid != os.getuid() or info.st_nlink != 1):
         raise ValueError('The sxhkd config must be owned by you and have a single file link.')
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.sxhkd-', delete=False) as stream:
         staged = Path(stream.name)
         try:
             stream.write(updated)
             stream.flush()
-            os.fchmod(stream.fileno(), stat.S_IMODE(info.st_mode))
-            current, content = read_config(path)
-            if (current.st_dev, current.st_ino, current.st_ctime_ns) != (info.st_dev, info.st_ino, info.st_ctime_ns) or content != original:
+            os.fchmod(stream.fileno(), 0o644 if info is None else stat.S_IMODE(info.st_mode))
+            current, content = read_generated(path)
+            if (current is None) != (info is None) or (info is not None and (
+                    (current.st_dev, current.st_ino, current.st_ctime_ns) != (info.st_dev, info.st_ino, info.st_ctime_ns)
+                    or content != original)):
                 raise ValueError('The sxhkd config changed during the write. Refresh from disk and try again.')
             staged.replace(path)
         finally:
             staged.unlink(missing_ok=True)
+
+
+def hotkeys(bind):
+    """Each hotkey a binding grabs, as a tuple of normalized chords."""
+    pairs = split_pairs(bind['keys'], bind['command'])
+    variants = [keys for keys, _ in pairs] if pairs else [bind['keys']]
+    return {tuple(chord_key(chord.strip()) for chord in re.split(r'[;:]', variant)) for variant in variants}
+
+
+def mark_shadowed(groups):
+    """Flag rows that sxhkd never runs: an earlier row grabs the same hotkey, or a plain hotkey takes the first
+    chord of a chain. `groups` lists rows per file in load order."""
+    seen, plain = set(), set()
+    for rows in groups:
+        for row in rows:
+            keys = hotkeys(row)
+            row['shadowed'] = bool(keys & seen) or any(len(key) > 1 and key[:1] in plain for key in keys)
+            seen |= keys
+            plain |= {key for key in keys if len(key) == 1}
+
+
+def user_bindings(generated, files):
+    """Parsed bindings of every loaded file except the generated one, keyed by path."""
+    rows, unreadable = {}, []
+    for path in files:
+        if path == generated or path in rows:
+            continue
+        try:
+            _, bindings = parse(split_lines(read_config(path)[1]))
+        except (OSError, ValueError) as error:
+            unreadable.append(f'{path}: {error.strerror if isinstance(error, OSError) else error}')
+            continue
+        rows[path] = [dict(bind, source='user', file=str(path)) for bind in bindings]
+    return rows, unreadable
+
+
+def listing(generated, files, source, running):
+    snapshot = result(generated, source, running)
+    own = snapshot['bindings']
+    for row in own:
+        row['source'] = 'noc-x'
+    user, unreadable = user_bindings(generated, files)
+    loaded = generated in files
+    ordered = [own if path == generated else user.get(path, []) for path in files]
+    mark_shadowed(ordered if loaded else [*ordered, own])
+    public = ('line', 'section', 'keys', 'command', 'label', 'source', 'file', 'shadowed')
+    rows = [{key: row[key] for key in public} for path in user for row in user[path]]
+    snapshot.update(bindings=own + rows, loaded=loaded, first=bool(files) and files[0] == generated,
+                    files=[str(path) for path in files], unreadable=unreadable)
+    return snapshot
+
+
+def binding_lines(bind):
+    return ([bind['label_line']] if bind['label_line'] is not None else []) + bind['key_lines'] + bind['command_lines']
+
+
+def conflicts(bindings, selected, keys, command):
+    wanted = shortcut_keys(keys, command)
+    return [bind for bind in bindings
+            if bind['line'] != selected and wanted & shortcut_keys(bind['keys'], bind['command'])]
 
 
 def result(path, source, running):
@@ -431,36 +516,64 @@ def main(args):
         return capture(values[0])
     if operation == 'direction' and len(values) == 3:
         return {'chord': direction_keys(*values), 'layout': values[2]}
-    if len(values) not in {'list': (0,), 'reload': (1,), 'save': (6, 7), 'remove': (3,), 'split': (3,)}.get(operation, ()):
+    if len(values) not in {'list': (0,), 'reload': (1,), 'save': (6, 7), 'replace': (6, 7), 'remove': (3,),
+                           'split': (3,)}.get(operation, ()):
         raise ValueError('Expected an sxhkd configuration action.')
-    with active_config() as (path, pidfd):
+    # Edits go to the generated file only; the user's sxhkdrc is read, never written.
+    with active_config() as (path, files, pidfd):
         if values and values[0] != str(path):
             raise ValueError('The active sxhkd config changed. Refresh from disk and try again.')
         if operation == 'list':
-            return result(path, read_config(path)[1], pidfd is not None)
+            return listing(path, files, read_generated(path)[1], pidfd is not None)
         if operation == 'reload':
             if pidfd is None:
                 raise ValueError('No sxhkd daemon is running on this display.')
-            snapshot = result(path, read_config(path)[1], True)
+            snapshot = listing(path, files, read_generated(path)[1], True)
+            # SIGUSR1 reloads every config file the daemon was started with.
             signal.pidfd_send_signal(pidfd, signal.SIGUSR1)
             return snapshot
+        path.parent.mkdir(parents=True, exist_ok=True)
         directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
             fcntl.flock(directory, fcntl.LOCK_EX)
-            info, source = read_config(path)
+            info, source = read_generated(path)
             if hashlib.sha256(source).hexdigest() != values[1]:
                 raise ValueError('The sxhkd config changed on disk. Refresh from disk and try again.')
             lines = split_lines(source)
             sections, bindings = parse(lines)
             newline = '\r\n' if b'\r\n' in source else '\n'
-            expected = edit(lines, sections, bindings, operation, values[2:], newline)
+            arguments = values[2:]
+            if operation in ('save', 'replace'):
+                selected, _, member = arguments[0].partition(':')
+                keys, command = arguments[2].strip(), arguments[3].strip()
+                own = conflicts(bindings, int(selected), keys, command)
+                user, _ = user_bindings(path, files)
+                taken = own + conflicts([bind for rows in user.values() for bind in rows], None, keys, command)
+                if taken and operation == 'save':
+                    # Nothing is written; the caller confirms with `replace`.
+                    return {'conflicts': [dict(keys=bind['keys'], command=bind['command'], label=bind['label'],
+                                               source=bind.get('source', 'noc-x')) for bind in taken]}
+                if own:
+                    # Replace removes the generated bindings for the same hotkeys; user bindings stay and are shadowed.
+                    removed = sorted({index for bind in own for index in binding_lines(bind)}, reverse=True)
+                    kept = binding_contents(bind for bind in bindings if bind not in own)
+                    for index in removed:
+                        del lines[index]
+                    sections, bindings = parse(lines)
+                    if binding_contents(bindings) != kept:
+                        raise ValueError('This edit would change how sxhkd reads the config. Check the surrounding lines.')
+                    if int(selected) != -1:
+                        moved = int(selected) - sum(index < int(selected) for index in removed)
+                        arguments = [f'{moved}{":" if member else ""}{member}', *arguments[1:]]
+                operation = 'save'
+            expected = edit(lines, sections, bindings, operation, arguments, newline)
             updated = ''.join(lines).encode()
             snapshot = result(path, updated, pidfd is not None)
             if binding_contents(snapshot['bindings']) != expected:
                 raise ValueError('This edit would change how sxhkd reads the config. Check the surrounding lines.')
             if updated != source:
                 write_config(path, info, source, updated)
-            return snapshot
+            return listing(path, files, updated, pidfd is not None)
         finally:
             os.close(directory)
 
