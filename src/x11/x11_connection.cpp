@@ -691,7 +691,9 @@ namespace x11 {
       return;
     }
 
-    const std::span children(xcb_query_tree_children(tree.get()), xcb_query_tree_children_length(tree.get()));
+    const std::span children(
+        xcb_query_tree_children(tree.get()), static_cast<std::size_t>(xcb_query_tree_children_length(tree.get()))
+    );
     const std::span clients(
         static_cast<const xcb_window_t*>(xcb_get_property_value(managed.get())), managed->value_len
     );
