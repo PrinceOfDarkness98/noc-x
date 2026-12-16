@@ -13,7 +13,8 @@ namespace session_action {
           || action == "lock_and_suspend"
           || action == "reboot"
           || action == "reboot_uefi"
-          || action == "shutdown";
+          || action == "shutdown"
+          || action == "screen_off";
     }
 
   } // namespace
@@ -26,6 +27,7 @@ namespace session_action {
         || action == "reboot"
         || action == "reboot_uefi"
         || action == "shutdown"
+        || action == "screen_off"
         || action == "command";
   }
 
@@ -50,6 +52,9 @@ namespace session_action {
     }
     if (action == "shutdown") {
       return "session.actions.shutdown";
+    }
+    if (action == "screen_off") {
+      return "session.actions.screen-off";
     }
     return "session.actions.custom";
   }
@@ -76,6 +81,9 @@ namespace session_action {
     if (action == "shutdown") {
       return "shutdown";
     }
+    if (action == "screen_off") {
+      return "screen-off";
+    }
     return "terminal";
   }
 
@@ -85,6 +93,9 @@ namespace session_action {
     }
     if (ipcOrConfigAction == "reboot-uefi") {
       return std::string_view{"reboot_uefi"};
+    }
+    if (ipcOrConfigAction == "screen-off") {
+      return std::string_view{"screen_off"};
     }
     if (isBuiltinAction(ipcOrConfigAction)) {
       return ipcOrConfigAction;

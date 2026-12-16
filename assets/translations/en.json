@@ -1119,6 +1119,7 @@
       "logout": "Log Out",
       "reboot": "Reboot",
       "reboot-uefi": "Reboot to UEFI",
+      "screen-off": "Screen Off",
       "shutdown": "Shut Down",
       "suspend": "Suspend"
     },

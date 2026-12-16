@@ -534,6 +534,7 @@ namespace settings {
         {"reboot", i18n::tr("session.actions.reboot"), {}},
         {"reboot_uefi", i18n::tr("session.actions.reboot-uefi"), {}},
         {"shutdown", i18n::tr("session.actions.shutdown"), {}},
+        {"screen_off", i18n::tr("session.actions.screen-off"), {}},
         {"command", i18n::tr("session.actions.custom"), {}},
     };
   }

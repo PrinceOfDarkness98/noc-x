@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config/config_types.h"
+#include "core/timer_manager.h"
 
 #include <functional>
 #include <mutex>
@@ -38,6 +39,9 @@ private:
   CompositorPlatform& m_platform;
   LockScreen& m_lockScreen;
   SessionActionHooks m_hooks;
+
+  // Main-loop timer for screen_off; invoke() is const, and re-arming restarts it.
+  mutable Timer m_screenOffTimer;
 
   // Session power command resolution is used from UI threads and worker threads
   // (panel/IPC/lock-and-suspend), so keep it internally synchronized.

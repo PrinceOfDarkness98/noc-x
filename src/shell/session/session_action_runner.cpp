@@ -25,6 +25,9 @@ namespace {
 
   constexpr Logger kLog("session");
   constexpr std::chrono::milliseconds kPowerCommandTimeout{5000};
+  // Lets the release of the key that triggered screen_off arrive before DPMS turns the
+  // displays off, so that release does not wake them again.
+  constexpr std::chrono::milliseconds kScreenOffDelay{250};
 
   enum class PowerLaunchMode {
     Blocking,
@@ -289,6 +292,15 @@ void SessionActionRunner::invoke(const SessionPanelActionConfig& cfg) const {
   }
   if (cfg.action == "shutdown") {
     runPowerAction(m_hooks.onShutdown, [this] { return requestShutdownDetached(); }, "shutdown");
+    return;
+  }
+  if (cfg.action == "screen_off") {
+    // Xlib DPMS must run on the main thread, so use a main-loop timer rather than a worker.
+    m_screenOffTimer.start(kScreenOffDelay, [platform = &m_platform] {
+      if (!platform->setOutputPower(false)) {
+        kLog.warn("screen_off: failed to turn displays off");
+      }
+    });
     return;
   }
   if (cfg.action == "lock") {
