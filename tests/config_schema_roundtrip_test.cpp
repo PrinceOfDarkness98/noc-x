@@ -27,6 +27,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 
 using namespace noctalia::config::schema;
 
@@ -525,7 +526,15 @@ location = "https://example.invalid/bad"
     c.shell.circularAvatar = false;
     c.shell.settingsWindowTranslucent = true;
     c.shell.animation.speed = 1.5F;
-    c.shell.nxPicom = {.enabled = false, .fadeDurationMs = 160, .blurStrength = 7};
+    c.shell.nxPicom = {
+        .enabled = false,
+        .fadeDurationMs = 160,
+        .blurStrength = 7,
+        .openCloseAnimation = ShellConfig::NxPicomOpenCloseAnimation::Fly,
+        .animationDirection = ShellConfig::NxPicomAnimationDirection::Right,
+        .animationDurationMs = 240,
+        .moveResizeDurationMs = 300,
+    };
     c.shell.shadow.direction = ShadowDirection::UpLeft;
     c.shell.shadow.offsetX = 0;
     c.shell.shadow.offsetY = -9;
@@ -650,6 +659,23 @@ location = "https://example.invalid/bad"
       readInto(t, shell, shellSchema(), "shell", d);
       TEST_CHECK(shell.shadow.offset().x == *kShadowOffsetRange.min);
       TEST_CHECK(shell.shadow.offset().y == *kShadowOffsetRange.max);
+    }
+    // nx-picom preset durations clamp to their slider ranges.
+    for (const auto& [text, duration, moveResize] :
+         {std::tuple{
+              "animation_duration_ms = 1\nmove_resize_duration_ms = -5", *kNxPicomAnimationDurationRange.min,
+              *kNxPicomMoveResizeDurationRange.min
+          },
+          std::tuple{
+              "animation_duration_ms = 9000\nmove_resize_duration_ms = 9000", *kNxPicomAnimationDurationRange.max,
+              *kNxPicomMoveResizeDurationRange.max
+          }}) {
+      auto t = toml::parse(std::string("[nx_picom]\n") + text);
+      ShellConfig shell{};
+      Diagnostics d;
+      readInto(t, shell, shellSchema(), "shell", d);
+      TEST_CHECK(shell.nxPicom.animationDurationMs == duration);
+      TEST_CHECK(shell.nxPicom.moveResizeDurationMs == moveResize);
     }
     for (const auto& [text, expected] :
          {std::pair{"", 1.0F}, std::pair{"icon_saturation = -1.0", 0.0F}, std::pair{"icon_saturation = 0.82", 0.82F},

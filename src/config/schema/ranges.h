@@ -21,6 +21,8 @@ namespace noctalia::config::schema {
   inline constexpr Range<float> kAnimationSpeedRange{0.1F, 4.0F, 0.05F};
   inline constexpr Range<std::int64_t> kNxPicomFadeDurationRange{0, 500, 10};
   inline constexpr Range<std::int64_t> kNxPicomBlurStrengthRange{0, 20, 1};
+  inline constexpr Range<std::int64_t> kNxPicomAnimationDurationRange{20, 500, 10};
+  inline constexpr Range<std::int64_t> kNxPicomMoveResizeDurationRange{0, 500, 10};
   inline constexpr Range<std::int64_t> kShadowOffsetRange{-24, 24, 1};
   inline constexpr Range<float> kCornerRadiusScaleRange{0.0F, 2.0F, 0.05F};
   inline constexpr Range<std::int64_t> kControlCenterWidthRange{600, 1200, 10};

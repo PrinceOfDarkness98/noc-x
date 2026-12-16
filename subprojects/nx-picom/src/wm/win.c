@@ -1881,7 +1881,9 @@ bool win_process_animation_and_state_change(struct session *ps, struct win *w, d
 
 	auto wopts = win_options(w);
 	bool scale_speed = trigger == ANIMATION_TRIGGER_SIZE ||
-	                   trigger == ANIMATION_TRIGGER_POSITION || wopts.animations[trigger].is_generated;
+	                   trigger == ANIMATION_TRIGGER_POSITION ||
+	                   wopts.animations[trigger].is_generated ||
+	                   wopts.animations[trigger].is_cli_preset;
 	double speed = scale_speed ? ps->o.animation_speed : 1.0;
 	if (wopts.animations[trigger].script == NULL || speed == 0) {
 		return true;

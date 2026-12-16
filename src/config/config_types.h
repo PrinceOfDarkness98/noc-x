@@ -1141,10 +1141,44 @@ struct ShellConfig {
     bool operator==(const AnimationConfig&) const = default;
   };
 
+  // Built-in nx-picom preset for window open/close; Profile leaves those triggers to the nx-picom profile.
+  enum class NxPicomOpenCloseAnimation : std::uint8_t {
+    Profile = 0,
+    Slide = 1,
+    Fly = 2,
+    Scale = 3,
+  };
+
+  static constexpr EnumOption<NxPicomOpenCloseAnimation> kNxPicomOpenCloseAnimations[] = {
+      {NxPicomOpenCloseAnimation::Profile, "profile", "settings.options.shell.nx-picom-open-close-animation.profile"},
+      {NxPicomOpenCloseAnimation::Slide, "slide", "settings.options.shell.nx-picom-open-close-animation.slide"},
+      {NxPicomOpenCloseAnimation::Fly, "fly", "settings.options.shell.nx-picom-open-close-animation.fly"},
+      {NxPicomOpenCloseAnimation::Scale, "scale", "settings.options.shell.nx-picom-open-close-animation.scale"},
+  };
+
+  enum class NxPicomAnimationDirection : std::uint8_t {
+    Up = 0,
+    Down = 1,
+    Left = 2,
+    Right = 3,
+  };
+
+  static constexpr EnumOption<NxPicomAnimationDirection> kNxPicomAnimationDirections[] = {
+      {NxPicomAnimationDirection::Up, "up", "settings.options.shell.nx-picom-animation-direction.up"},
+      {NxPicomAnimationDirection::Down, "down", "settings.options.shell.nx-picom-animation-direction.down"},
+      {NxPicomAnimationDirection::Left, "left", "settings.options.shell.nx-picom-animation-direction.left"},
+      {NxPicomAnimationDirection::Right, "right", "settings.options.shell.nx-picom-animation-direction.right"},
+  };
+
   struct NxPicomConfig {
     bool enabled = true;
     std::int32_t fadeDurationMs = 0;
     std::int32_t blurStrength = 0;
+    NxPicomOpenCloseAnimation openCloseAnimation = NxPicomOpenCloseAnimation::Profile;
+    NxPicomAnimationDirection animationDirection = NxPicomAnimationDirection::Up;
+    std::int32_t animationDurationMs = 160;
+    // 0 leaves move and resize animations to the nx-picom profile.
+    std::int32_t moveResizeDurationMs = 0;
 
     bool operator==(const NxPicomConfig&) const = default;
   };

@@ -197,6 +197,35 @@ int parse_blur_method(const char *src) {
 	return BLUR_METHOD_INVALID;
 }
 
+int parse_open_close_animation(const char *src) {
+	if (strcmp(src, "slide") == 0) {
+		return OPEN_CLOSE_ANIMATION_SLIDE;
+	}
+	if (strcmp(src, "fly") == 0) {
+		return OPEN_CLOSE_ANIMATION_FLY;
+	}
+	if (strcmp(src, "scale") == 0) {
+		return OPEN_CLOSE_ANIMATION_SCALE;
+	}
+	return OPEN_CLOSE_ANIMATION_INVALID;
+}
+
+int parse_animation_direction(const char *src) {
+	if (strcmp(src, "up") == 0) {
+		return ANIMATION_DIRECTION_UP;
+	}
+	if (strcmp(src, "down") == 0) {
+		return ANIMATION_DIRECTION_DOWN;
+	}
+	if (strcmp(src, "left") == 0) {
+		return ANIMATION_DIRECTION_LEFT;
+	}
+	if (strcmp(src, "right") == 0) {
+		return ANIMATION_DIRECTION_RIGHT;
+	}
+	return ANIMATION_DIRECTION_INVALID;
+}
+
 /**
  * Parse a matrix.
  *
@@ -686,6 +715,11 @@ bool parse_config(options_t *opt, const char *config_file) {
 	    .no_fading_openclose = false,
 	    .no_fading_destroyed_argb = false,
 	    .fade_blacklist = NULL,
+
+	    .open_close_animation = OPEN_CLOSE_ANIMATION_NONE,
+	    .animation_direction = ANIMATION_DIRECTION_UP,
+	    .animation_duration = 200,
+	    .move_resize_duration = 0,
 
 	    .inactive_opacity = 1.0,
 	    .inactive_opacity_override = false,

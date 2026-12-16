@@ -1733,6 +1733,18 @@
           "bottom": "Bottom",
           "top": "Top"
         },
+        "nx-picom-animation-direction": {
+          "down": "Down",
+          "left": "Left",
+          "right": "Right",
+          "up": "Up"
+        },
+        "nx-picom-open-close-animation": {
+          "fly": "Fly",
+          "profile": "Profile",
+          "scale": "Scale",
+          "slide": "Slide"
+        },
         "panel-placement": {
           "attached": "Attached",
           "floating": "Floating"
@@ -2034,6 +2046,14 @@
           "description": "Override automatic locale detection",
           "label": "Language"
         },
+        "nx-picom-animation-direction": {
+          "description": "Direction windows slide or fly in from and out to.",
+          "label": "Animation Direction"
+        },
+        "nx-picom-animation-duration": {
+          "description": "Duration of the open and close animation at 1× speed.",
+          "label": "Animation Duration (ms)"
+        },
         "nx-picom-blur": {
           "description": "Adjust dual Kawase blur. Set to 0 to use the profile strength.",
           "label": "Blur Strength"
@@ -2045,6 +2065,14 @@
         "nx-picom-fade": {
           "description": "Base duration at 1× speed. Set to 0 to use the profile.",
           "label": "Window Fade Duration (ms)"
+        },
+        "nx-picom-move-resize": {
+          "description": "Duration of window move and resize animations at 1× speed. Set to 0 to use the profile.",
+          "label": "Move and Resize Animation (ms)"
+        },
+        "nx-picom-open-close-animation": {
+          "description": "Built-in animation for windows opening, closing, showing and hiding. Animations in the profile take precedence.",
+          "label": "Window Open/Close Animation"
         },
         "palette-inspector": {
           "button": "Inspect Colors",

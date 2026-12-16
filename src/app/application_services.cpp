@@ -977,6 +977,22 @@ void Application::syncNxPicom() {
   if (config.blurStrength > 0) {
     args.insert(args.end(), {"--blur-strength", strength.c_str()});
   }
+  using OpenClose = ShellConfig::NxPicomOpenCloseAnimation;
+  const auto openClose = std::string(enumToKey(ShellConfig::kNxPicomOpenCloseAnimations, config.openCloseAnimation));
+  const auto direction = std::string(enumToKey(ShellConfig::kNxPicomAnimationDirections, config.animationDirection));
+  const auto animationDuration = std::to_string(config.animationDurationMs);
+  const auto moveResizeDuration = std::to_string(config.moveResizeDurationMs);
+  if (animationSpeed > 0 && config.openCloseAnimation != OpenClose::Profile) {
+    args.insert(
+        args.end(), {"--open-close-animation", openClose.c_str(), "--animation-duration", animationDuration.c_str()}
+    );
+    if (config.openCloseAnimation != OpenClose::Scale) {
+      args.insert(args.end(), {"--animation-direction", direction.c_str()});
+    }
+  }
+  if (animationSpeed > 0 && config.moveResizeDurationMs > 0) {
+    args.insert(args.end(), {"--move-resize-duration", moveResizeDuration.c_str()});
+  }
   args.push_back(nullptr);
   GError* error = nullptr;
   m_nxPicom.reset(g_subprocess_newv(args.data(), G_SUBPROCESS_FLAGS_NONE, &error));

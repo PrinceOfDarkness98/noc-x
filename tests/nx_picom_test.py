@@ -95,14 +95,31 @@ def check(binary, home):
             profile.write_bytes(edited)
     panel.destroy()
     db.sync()
-    profile.write_text('backend = "xrender"; vsync = false;\n'
-                       'animations = ({ triggers = ["size", "position"]; '
-                       'preset = "geometry-change"; duration = 0.4; });\n')
+    plain = 'backend = "xrender"; vsync = false;\n'
+    geometry = plain + ('animations = ({ triggers = ["size", "position"]; '
+                        'preset = "geometry-change"; duration = 0.4; });\n')
+    profile.write_text(plain)
+    for bad in (["--open-close-animation", "zoom"], ["--animation-direction", "sideways"],
+                ["--animation-duration", "fast"], ["--move-resize-duration", "slow"]):
+        result = subprocess.run([binary, *bad], env=env, timeout=5, capture_output=True)
+        assert result.returncode != 0, bad
 
+    presets = ["--open-close-animation", "slide", "--animation-direction", "left",
+               "--animation-duration", "100"]
     # The easing curve can reach the last visible pixel before the script ends.
-    for speed, earliest, latest in (("0.5", 0.45, 1.2), ("2", 0.05, 0.3), ("0", 0, 0.12)):
+    for text, args, earliest, latest in (
+        (geometry, ["--animation-speed", "0.5"], 0.45, 1.2),
+        (geometry, ["--animation-speed", "2"], 0.05, 0.3),
+        (geometry, ["--animation-speed", "0"], 0, 0.12),
+        # Built-in presets fill triggers the profile leaves unset and follow the speed.
+        (plain, presets + ["--move-resize-duration", "400"], 0.2, 0.6),
+        (plain, presets + ["--move-resize-duration", "400", "--animation-speed", "0"], 0, 0.12),
+        # The profile's own geometry animation wins over --move-resize-duration.
+        (geometry, ["--move-resize-duration", "20"], 0.2, 0.6),
+    ):
+        profile.write_text(text)
         tile = root.create_window(0, 0, 64, 128, 0, screen.root_depth, background_pixel=0xffffff)
-        with subprocess.Popen([binary, "--animation-speed", speed], env=env) as proc:
+        with subprocess.Popen([binary, *args], env=env) as proc:
             try:
                 wait_for(proc, lambda: db.get_selection_owner(selection))
                 tile.map()
@@ -114,7 +131,7 @@ def check(binary, home):
                     db.sync()
                     wait_for(proc, lambda: pixel(edge) > 240)
                     elapsed = time.monotonic() - start
-                    assert earliest <= elapsed < latest, (speed, change, elapsed)
+                    assert earliest <= elapsed < latest, (args, change, elapsed)
             finally:
                 proc.terminate()
                 proc.wait(timeout=5)

@@ -62,20 +62,28 @@ speed   = 1.0
 
 ### nx-picom
 
-Enable **Manage nx-picom** to show **Window Fade Duration** and **Blur Strength**. Noc-X leaves any compositor already running on the screen alone.
+Enable **Manage nx-picom** to show **Window Fade Duration**, the window animation controls and **Blur Strength**. Noc-X leaves any compositor already running on the screen alone.
 
 ```toml
 [shell.nx_picom]
 enabled = true
 fade_duration_ms = 0
+open_close_animation = "profile"
+animation_direction = "up"
+animation_duration_ms = 160
+move_resize_duration_ms = 0
 blur_strength = 0
 ```
 
 - `enabled` starts nx-picom on an uncomposited screen. Turning it off or quitting Noc-X stops the instance the shell started.
 - `fade_duration_ms` sets the base window fade time from 1 to 500 ms at 1× speed. Custom animation scripts in the profile take precedence.
+- `open_close_animation` picks a built-in animation for windows opening, closing, showing and hiding: `slide`, `fly` or `scale`. `profile` leaves these to the profile. A chosen animation replaces the open and close fade.
+- `animation_direction` sets where `slide` and `fly` windows enter from and leave to: `up`, `down`, `left` or `right`. **Animation Direction** appears only for those two styles.
+- `animation_duration_ms` sets the open and close animation time from 20 to 500 ms at 1× speed. **Animation Duration** appears when `open_close_animation` is not `profile`.
+- `move_resize_duration_ms` animates window moves and resizes for 10 to 500 ms at 1× speed.
 - `blur_strength` sets dual Kawase blur strength from 1 to 20.
 
-Zero uses the corresponding setting in `~/.config/nx-picom/nx-picom.conf`. Changes to motion or window effects briefly restart the managed compositor and leave that file intact.
+Zero, or `profile`, uses the corresponding setting in `~/.config/nx-picom/nx-picom.conf`. The built-in window animations fill only the triggers the profile leaves unset, so an `animations` entry in the profile for `open`, `close`, `show`, `hide`, `size` or `position` always wins. They follow **Animation Speed**, and turning off **Animations** turns them off too. Changes to motion or window effects briefly restart the managed compositor and leave that file intact.
 
 ## Shadow
 

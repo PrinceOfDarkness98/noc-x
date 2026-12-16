@@ -484,7 +484,10 @@ static const struct picom_option picom_options[] = {
     ['I'] = {"fade-in-step"                , FLOAT(fade_in_step, 0, 1)                      , "Opacity change between steps while fading in. (default 0.028)"},
     ['O'] = {"fade-out-step"               , FLOAT(fade_out_step, 0, 1)                     , "Opacity change between steps while fading out. (default 0.03)"},
     ['D'] = {"fade-delta"                  , INTEGER(fade_delta, 1, INT_MAX)                , "The time between steps in a fade in milliseconds. (default 10)"},
-    [343] = {"animation-speed"             , FLOAT(animation_speed, 0, 4)                   , "Speed multiplier for built-in fades, moves and resizes. Zero disables them. (default 1)"},
+    [343] = {"animation-speed"             , FLOAT(animation_speed, 0, 4)                   , "Speed multiplier for built-in fades, presets, moves and resizes. Zero disables them. (default 1)"},
+    [347] = {"animation-duration"          , INTEGER(animation_duration, 20, 500)           , "Duration of the --open-close-animation preset in milliseconds, 20 - 500. (default 200)"},
+    [348] = {"move-resize-duration"        , INTEGER(move_resize_duration, 0, 500)          , "Animate window moves and resizes with the geometry-change preset for this many "
+                                                                                              "milliseconds, 0 - 500, on triggers the config file leaves unset. 0 disables it. (default 0)"},
     ['e'] = {"frame-opacity"               , FLOAT(frame_opacity, 0, 1)                     , "Opacity of window titlebars and borders. (0.0 - 1.0)"},
     [257] = {"shadow-red"                  , FLOAT(shadow_red, 0, 1)                        , "Red color value of shadow (0.0 - 1.0, defaults to 0)."},
     [258] = {"shadow-green"                , FLOAT(shadow_green, 0, 1)                      , "Green color value of shadow (0.0 - 1.0, defaults to 0)."},
@@ -544,6 +547,11 @@ static const struct picom_option picom_options[] = {
     [328] = {"blur-method", PARSE_WITH(parse_blur_method, BLUR_METHOD_INVALID, blur_method),
              "The algorithm used for background bluring. Available choices are: 'none' to disable, 'gaussian', "
 	     "'box' or 'kernel' for custom convolution blur with --blur-kern."},
+    [345] = {"open-close-animation", PARSE_WITH(parse_open_close_animation, OPEN_CLOSE_ANIMATION_INVALID, open_close_animation),
+             "Animate windows opening, closing, showing and hiding with a built-in preset, on triggers the config "
+             "file leaves unset. Possible values are: 'slide', 'fly', 'scale'. Unset means no preset."},
+    [346] = {"animation-direction" , PARSE_WITH(parse_animation_direction, ANIMATION_DIRECTION_INVALID, animation_direction),
+             "Direction of the 'slide' and 'fly' presets. Possible values are: 'up', 'down', 'left', 'right'. (default up)"},
 
     // Deprecated options
     [269] = {"refresh-rate"       , WARN_DEPRECATED(IGNORE(required_argument))},
@@ -920,6 +928,9 @@ bool get_cfg(options_t *opt, int argc, char *const *argv) {
 		CHECK(opt->blur_kernel_count);
 	}
 
+	// Presets go in before the fade stand-ins, so a chosen preset replaces the
+	// open/close fade while the config file's own animations still win.
+	generate_preset_animations(opt);
 	if (opt->fading_enable) {
 		generate_fading_config(opt);
 	}
