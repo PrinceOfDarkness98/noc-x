@@ -80,6 +80,8 @@ lib.warnIf cudaSupport
   postPatch = ''
     substituteInPlace meson.build \
       --replace-fail "_git_revision_config.set('VCS_TAG', 'unknown')" "_git_revision_config.set('VCS_TAG', '${rev}')"
+    substituteInPlace assets/plugins/sxhkd/x11_keys.py \
+      --replace-fail "ctypes.CDLL('libX11.so.6')" "ctypes.CDLL('${lib.getLib libx11}/lib/libX11.so.6')"
   '';
 
   postFixup = ''
