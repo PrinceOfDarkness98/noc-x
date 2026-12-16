@@ -76,5 +76,11 @@ int main() {
       == std::vector<std::string>({"logout", "lock_and_suspend", "reboot", "shutdown"})
   );
 
+  const std::vector withScreenOff = {action("logout"), action("screen_off"), action("shutdown")};
+  TEST_CHECK(
+      names(lockscreen::resolveSessionActions(withScreenOff, defaults))
+      == std::vector<std::string>({"logout", "shutdown"})
+  );
+
   return 0;
 }

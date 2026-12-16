@@ -52,6 +52,9 @@ namespace {
     if (action == "shutdown") {
       return "shutdown shut down power off poweroff";
     }
+    if (action == "screen_off") {
+      return "screen off display off monitor off blank dpms";
+    }
     return "custom command action";
   }
 

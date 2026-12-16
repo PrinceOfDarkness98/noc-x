@@ -39,6 +39,14 @@ The overrides apply everywhere: session menu, launcher, IPC and idle actions. A 
 > [!NOTE]
 > The opt-in `reboot_uefi` action always runs `systemctl reboot --firmware-setup` and has no override. It needs systemd and a UEFI boot; otherwise Noc-X logs an error and skips the `rebooting` hook. It is not synced to the greeter, which has its own firmware-setup button.
 
+> [!NOTE]
+> The opt-in `screen_off` action turns the displays off through X11 DPMS, without locking. Any key press or pointer movement turns them back on. It is not synced to the greeter. Add it with:
+>
+> ```toml
+> [[shell.session.actions]]
+> action = "screen_off"
+> ```
+
 ## Layout
 
 | Field            | Type   | Default | Description                                                                                |
@@ -58,7 +66,7 @@ Each `[[shell.session.actions]]` entry takes:
 
 | Field                 | Type   | Default     | Description                                                                                                                        |
 | --------------------- | ------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `action`              | string | *required*  | `lock`, `logout`, `suspend`, `lock_and_suspend`, `reboot`, `reboot_uefi`, `shutdown` or `command` (custom entry).                  |
+| `action`              | string | *required*  | `lock`, `logout`, `suspend`, `lock_and_suspend`, `reboot`, `reboot_uefi`, `shutdown`, `screen_off` or `command` (custom entry).    |
 | `enabled`             | bool   | `true`      | `false` hides the button.                                                                                                          |
 | `command`             | string | *unset*     | Run with `/bin/sh -c` instead of the built-in handler. Required for `action = "command"`.                                          |
 | `label`               | string | *unset*     | Button label (otherwise translated defaults).                                                                                      |

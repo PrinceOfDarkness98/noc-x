@@ -77,9 +77,9 @@ namespace noctalia::cli {
   inline constexpr std::array<std::string_view, 6> kMsgNotificationDndSetStateChoices{"on",    "off", "true",
                                                                                       "false", "1",   "0"};
   inline constexpr std::array<std::string_view, 2> kMsgPowerCycleDirectionChoices{"next", "prev"};
-  inline constexpr std::array<std::string_view, 7> kMsgSessionActionChoices{"lock",    "suspend", "lock-and-suspend",
-                                                                            "logout",  "reboot",  "reboot-uefi",
-                                                                            "shutdown"};
+  inline constexpr std::array<std::string_view, 8> kMsgSessionActionChoices{"lock",     "suspend",   "lock-and-suspend",
+                                                                            "logout",   "reboot",    "reboot-uefi",
+                                                                            "shutdown", "screen-off"};
   inline constexpr std::array<std::string_view, 2> kMsgTaskbarCycleDirectionChoices{"next", "prev"};
   inline constexpr std::array<std::string_view, 3> kMsgThemeModeSetModeChoices{"dark", "light", "auto"};
   inline constexpr std::array<std::string_view, 2> kMsgWorkspaceSwitchDirectionChoices{"next", "prev"};

@@ -19,7 +19,8 @@ namespace {
     out.reserve(actions.size());
 
     for (const auto& row : actions) {
-      if (!row.enabled || !session_action::isKnown(row.action) || row.action == "lock") {
+      // Skip screen_off rows, as the greeter does.
+      if (!row.enabled || !session_action::isKnown(row.action) || row.action == "lock" || row.action == "screen_off") {
         continue;
       }
       if (row.action == "command" && (!row.command.has_value() || StringUtils::trim(*row.command).empty())) {
