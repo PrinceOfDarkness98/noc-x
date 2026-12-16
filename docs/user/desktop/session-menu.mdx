@@ -40,12 +40,36 @@ The overrides apply everywhere: session menu, launcher, IPC and idle actions. A 
 > The opt-in `reboot_uefi` action always runs `systemctl reboot --firmware-setup` and has no override. It needs systemd and a UEFI boot; otherwise Noc-X logs an error and skips the `rebooting` hook. It is not synced to the greeter, which has its own firmware-setup button.
 
 > [!NOTE]
-> The opt-in `screen_off` action turns the displays off through X11 DPMS, without locking. Any key press or pointer movement turns them back on. It is not synced to the greeter. Add it with:
+> The opt-in `screen_off` action turns the displays off through X11 DPMS, without locking. Any key press or pointer movement turns them back on. It is not synced to the greeter. Any `[[shell.session.actions]]` entries replace the five defaults (see [Actions](#actions)), so list them together with `screen_off`:
 >
 > ```toml
 > [[shell.session.actions]]
+> action = "lock"
+> shortcut = "1"
+>
+> [[shell.session.actions]]
+> action = "logout"
+> shortcut = "2"
+>
+> [[shell.session.actions]]
+> action = "lock_and_suspend"
+> shortcut = "3"
+>
+> [[shell.session.actions]]
+> action = "reboot"
+> shortcut = "4"
+>
+> [[shell.session.actions]]
+> action = "shutdown"
+> variant = "destructive"
+> shortcut = "5"
+>
+> [[shell.session.actions]]
 > action = "screen_off"
+> shortcut = "6"
 > ```
+>
+> You can also add it in **Settings → Power → Session panel**: use **Add action**, then set the row's behavior to **Screen Off** in its cog editor.
 
 ## Layout
 
