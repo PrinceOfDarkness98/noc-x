@@ -1,6 +1,6 @@
 ---
 title: System Settings
-description: The opt-in System Settings window for displays, screen blanking, bspwm layout, window rules and sxhkd keybinds on X11.
+description: The opt-in System Settings window for displays, screen blanking, mouse, bspwm layout, window rules and sxhkd keybinds on X11.
 sidebar:
   order: 6
 ---
@@ -14,7 +14,7 @@ enabled = false   # true enables the window and its IPC commands
 
 You can also turn it on under **Settings → System → System Settings window**. Open it with `noc-x msg system-settings-open`, or bind `system-settings-toggle` to a key. See [Shell IPC](../ipc/shell.mdx).
 
-The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **bspwm** the lines in the generated file.
+The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **Mouse** and **bspwm** the lines in the generated file.
 
 ## Displays
 
@@ -55,22 +55,38 @@ dpms_off_seconds       = 600   # DPMS is turned off when all three are 0
 
 The bspwm plugin's **Prevent screen blanking** option also uses `xset`. The most recent change wins: changing these timeouts in Noc-X overrides the bspwm option, and turning the bspwm option on overrides the Noc-X timeouts. Turning the bspwm option off later restores the values from before it was turned on. Use one of the two. [Idle behaviors](../services/idle.mdx) such as `screen_off` stay independent of these timeouts.
 
+## Mouse
+
+The Mouse page is under **Input & Output**, next to Displays. It edits bspwm's pointer settings. It uses the same bspwm helper and the same Noc-X generated `bspwmrc.sh` as the [bspwm page](#bspwm), so the **Override**, **Shadowed** and **Set in bspwmrc** labels, **Reset**, **Restart bspwm** and **Install** behave as described there.
+
+The **Move & resize** group has:
+
+- **Super-drag to move and resize**: holding the drag modifier key, drag with the left button to move a window, the middle button to resize it from a side, and the right button to resize it from a corner. On, it sets `pointer_action1 move`, `pointer_action2 resize_side` and `pointer_action3 resize_corner`; off, it sets all three to `none`. When bspwm reports any other combination, the row is off and lists the custom actions. **Reset** on this row resets all three keys together.
+- **Drag modifier key** (`pointer_modifier`): the key held for the drag, such as Super (`mod4`) or Alt (`mod1`).
+
+The **Focus** group has:
+
+- **Focus follows pointer** (`focus_follows_pointer`): focus the window under the pointer.
+- **Pointer follows focus** (`pointer_follows_focus`): move the pointer to the centre of a newly focused window.
+- **Click to focus** (`click_to_focus`): the mouse button that focuses a window, any button, or **Off**.
+- With **Advanced** on, **Pointer follows monitor** (`pointer_follows_monitor`) and **Swallow focusing click** (`swallow_first_click`).
+
 ## bspwm
 
 The **bspwm**, **Window Rules** and **Keybinds** pages are under **Window Manager**. They use helpers bundled with Noc-X and need Python 3, `bspc` and `sxhkd`. The bspwm and sxhkd plugins do not have to be enabled.
 
 Noc-X writes these pages' settings to two files it owns, so it never rewrites your own configuration lines:
 
-| File | Loaded by |
-| --- | --- |
-| `$XDG_CONFIG_HOME/noc-x/bspwm/bspwmrc.sh` | your bspwmrc, from its last line |
-| `$XDG_CONFIG_HOME/noc-x/sxhkd/noc-x.sxhkdrc` | sxhkd, before your sxhkdrc |
+| File                                         | Loaded by                        |
+| -------------------------------------------- | -------------------------------- |
+| `$XDG_CONFIG_HOME/noc-x/bspwm/bspwmrc.sh`    | your bspwmrc, from its last line |
+| `$XDG_CONFIG_HOME/noc-x/sxhkd/noc-x.sxhkdrc` | sxhkd, before your sxhkdrc       |
 
 Without `XDG_CONFIG_HOME`, both are under `~/.config`. Noc-X rewrites them on every change, so do not edit them by hand.
 
-### Gaps, borders, colours and focus
+### Gaps, borders and colours
 
-The page groups the bspwm settings into **Gaps**, **Padding**, **Borders**, **Colours**, **Splits**, **Monocle** and **Focus & pointer**. **Apply** writes the changed settings to the generated file and sets each one in the running bspwm with `bspc config`. A setting bspwm rejects is reported in the notice; the others still apply.
+The page groups the bspwm settings into **Gaps**, **Padding**, **Borders**, **Colours**, **Splits** and **Monocle**. The pointer settings are on the [Mouse](#mouse) page. **Apply** writes the changed settings to the generated file and sets each one in the running bspwm with `bspc config`. A setting bspwm rejects is reported in the notice; the others still apply.
 
 A row with the **Override** badge is set by Noc-X. A **Shadowed** badge means your bspwmrc sets the same key again after the generated file is loaded, so your value wins when bspwm starts. A row that says **Set in bspwmrc** shows the value from your own configuration.
 

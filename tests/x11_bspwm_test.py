@@ -205,6 +205,44 @@ class GeneratedSettingsTest(unittest.TestCase):
         self.assertEqual(state['restartNeeded'], ['border_width'])
         self.assertNotIn('bspc config', (self.home / 'noc-x/bspwm/bspwmrc.sh').read_text())
 
+    def test_pointer_actions_accept_only_bspwm_actions(self):
+        check = helper['check_setting']
+        for value in ('move', 'none'):
+            with self.subTest(value=value):
+                self.assertEqual(check('pointer_action1', value), value)
+        with self.assertRaises(ValueError):
+            check('pointer_action1', 'drag')
+        with self.assertRaises(ValueError):
+            helper['settings_main'](['settings-apply', '{"pointer_action1": "drag"}'])
+        self.assertEqual(self.commands, [])
+
+    def test_pointer_action_literal_with_digits_is_a_user_value(self):
+        scan, ownership = helper['scan_bspwmrc'], helper['ownership']
+        source, found = scan('bspc config pointer_action1 move\n')
+        self.assertEqual(ownership('pointer_action1', {}, source, found),
+                         {'owner': 'user', 'value': None, 'userValue': 'move', 'userKnown': True})
+
+    def test_pointer_actions_reset_together(self):
+        keys = ['pointer_action1', 'pointer_action2', 'pointer_action3']
+        apply = ['settings-apply', '{"pointer_action1": "none", "pointer_action2": "none", "pointer_action3": "none"}']
+        self.rc.write_text('bspc config pointer_action1 move\nbspc config pointer_action2 resize_side\n'
+                           'bspc config pointer_action3 resize_corner\n')
+        helper['settings_main'](apply)
+        self.commands.clear()
+        state = helper['settings_main'](['settings-reset', *keys])
+        self.assertEqual(self.commands[:3], [('config', 'pointer_action1', 'move'),
+                                             ('config', 'pointer_action2', 'resize_side'),
+                                             ('config', 'pointer_action3', 'resize_corner')])
+        self.assertEqual(state['restartNeeded'], [])
+        self.assertEqual({key: state['settings'][key]['owner'] for key in keys}, dict.fromkeys(keys, 'user'))
+        self.rc.write_text('')
+        helper['settings_main'](apply)
+        self.commands.clear()
+        state = helper['settings_main'](['settings-reset', *keys])
+        self.assertEqual(state['restartNeeded'], keys)
+        self.assertNotIn(('config', 'pointer_action1', 'move'), self.commands)
+        self.assertNotIn('bspc config', (self.home / 'noc-x/bspwm/bspwmrc.sh').read_text())
+
     def test_install_is_idempotent_keeps_the_mode_and_refuses_unsafe_files(self):
         install = helper['install_bspwmrc']
         self.rc.write_text('#!/bin/sh\nbspc config window_gap 10')

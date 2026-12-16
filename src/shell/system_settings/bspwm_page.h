@@ -1,12 +1,9 @@
 #pragma once
 
+#include "shell/system_settings/bspwm_settings.h"
 #include "shell/system_settings/system_settings_page.h"
 
-#include <functional>
-#include <map>
 #include <memory>
-#include <nlohmann/json.hpp>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -25,8 +22,8 @@ namespace system_settings {
     ClipboardService* clipboard = nullptr;
   };
 
-  // bspwm window layout settings. Apply writes them to the Noc-X generated file that bspwmrc sources
-  // and sets each changed value live with `bspc config`.
+  // bspwm window layout settings; the pointer settings are on the Mouse page. Apply writes them to the Noc-X
+  // generated file that bspwmrc sources and sets each changed value live with `bspc config`.
   class BspwmPage final : public Page {
   public:
     explicit BspwmPage(BspwmPageContext context);
@@ -49,47 +46,18 @@ namespace system_settings {
     void resetKeyPath(std::string_view keyPath) override;
     void resetAll() override;
     void reloadFromDisk() override;
+    void onActivated() override;
 
   private:
-    struct Setting {
-      // noc-x, shadowed (a later bspwmrc line wins at startup), user or unset.
-      std::string owner;
-      nlohmann::json value;
-      nlohmann::json live;
-    };
-
-    void run(std::vector<std::string> args);
-    void onResult(const nlohmann::json& data, const std::string& error);
-    void notifyRebuild() const;
-    [[nodiscard]] bool owned(std::string_view key) const;
     [[nodiscard]] bool customColors() const;
     [[nodiscard]] bool paletteTemplateEnabled() const;
     void setPaletteTemplate(bool enabled) const;
-    void stage(std::string_view key, nlohmann::json value);
-    [[nodiscard]] nlohmann::json shown(std::string_view key) const;
 
-    void buildInstallNotice(Flex& root, float scale);
-    void buildRestartNotice(Flex& root, float scale);
     [[nodiscard]] std::unique_ptr<Node> buildControl(std::string_view key, float scale, bool enabled);
     void buildColorModeRow(Flex& body, const PageFilter& filter, float scale);
 
     BspwmPageContext m_context;
-    PageCallbacks m_callbacks;
-    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
-
-    std::map<std::string, Setting, std::less<>> m_settings;
-    std::map<std::string, nlohmann::json, std::less<>> m_staged;
-    std::string m_install;
-    std::vector<std::string> m_installLines;
-    std::string m_bspwmrc;
-    std::vector<std::string> m_restartNeeded;
-    bool m_restartArmed = false;
-    std::string m_message;
-    bool m_messageIsError = false;
-    bool m_loaded = false;
-    bool m_busy = false;
-    // Template change to make once the helper confirms a colour mode switch.
-    std::optional<bool> m_pendingTemplate;
+    BspwmSettings m_bspwm;
 
     std::unordered_set<std::string> m_expandedGroups;
     bool m_expandedInitialized = false;
