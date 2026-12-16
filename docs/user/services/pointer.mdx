@@ -1,0 +1,32 @@
+---
+title: Pointer
+description: libinput pointer speed and acceleration profile.
+sidebar:
+  order: 12
+---
+
+`[pointer]` sets the speed and acceleration profile of libinput mice and touchpads. Noc-X writes the values through XInput2 device properties, the same ones `xinput set-prop` changes. Configure it under **Settings → System → Pointer**.
+
+```toml
+[pointer]
+manage       = false      # opt in; nothing below is applied while this is false
+speed        = 0.0        # -1.0 (slowest) to 1.0 (fastest); 0.0 is the libinput default
+acceleration = "adaptive" # "adaptive" or "flat"
+```
+
+- `adaptive` speeds the pointer up as you move faster. `flat` moves it by a constant factor of hand movement, set by `speed`.
+- Values outside -1.0 to 1.0 are clamped.
+
+## When settings apply
+
+With `manage = true`, Noc-X applies the settings at startup, whenever `[pointer]` changes, and when a pointing device is plugged in or enabled.
+
+Turning `manage` off writes nothing. The values Noc-X last applied stay in effect until the X server restarts or another tool, such as `xinput`, changes them.
+
+## Which devices are affected
+
+Only enabled pointers driven by `xf86-input-libinput` are changed, which means devices that expose the `libinput Accel Speed` property. Run `xinput list-props <device>` to check a device. Other pointers, such as the XTEST pointer and virtual devices, are left alone. `xset m` has no effect on libinput devices.
+
+If a device does not offer the chosen acceleration profile, Noc-X still sets its speed, leaves its profile unchanged and logs this once per device.
+
+Hotplug detection needs XInput 2.0, which every current Xorg server provides. Without XInput 2.0, Noc-X logs a warning and applies nothing.

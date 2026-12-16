@@ -16,6 +16,7 @@ namespace noctalia::config::schema {
   const Schema<SystemConfig>& systemSchema();
   const Schema<NightLightConfig>& nightlightSchema();
   const Schema<LocationConfig>& locationSchema();
+  const Schema<PointerConfig>& pointerSchema();
   const Schema<NotificationConfig>& notificationSchema();
   const Schema<DockConfig>& dockSchema();
   const Schema<DesktopWidgetsConfig>& desktopWidgetsSchema();

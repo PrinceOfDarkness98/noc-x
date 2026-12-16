@@ -54,6 +54,29 @@ namespace settings::registry {
         tr("settings.schema.shared.colorize-icons.description"), {"shell", "screen_time_colorize_icons"},
         ToggleSetting{cfg.shell.screenTimeColorizeIcons}, "screen time application icons colorize tint"
     ));
+    {
+      constexpr std::string_view kPointerTags = "mouse pointer speed sensitivity acceleration libinput";
+      const SettingVisibility pointerManaged = [](const Config& c) { return c.pointer.manage; };
+      entries.push_back(makeEntry(
+          SettingsSection::System, "pointer", tr("settings.schema.pointer.manage.label"),
+          tr("settings.schema.pointer.manage.description"), {"pointer", "manage"}, ToggleSetting{cfg.pointer.manage},
+          std::string(kPointerTags)
+      ));
+      auto speed = makeEntry(
+          SettingsSection::System, "pointer", tr("settings.schema.pointer.speed.label"),
+          tr("settings.schema.pointer.speed.description"), {"pointer", "speed"},
+          sliderFor(cfg.pointer.speed, noctalia::config::schema::kPointerSpeedRange, false), std::string(kPointerTags)
+      );
+      speed.visibleWhen = pointerManaged;
+      entries.push_back(std::move(speed));
+      auto acceleration = makeEntry(
+          SettingsSection::System, "pointer", tr("settings.schema.pointer.acceleration.label"),
+          tr("settings.schema.pointer.acceleration.description"), {"pointer", "acceleration"},
+          asSegmented(enumSelect(kPointerAccelerations, cfg.pointer.acceleration)), std::string(kPointerTags)
+      );
+      acceleration.visibleWhen = pointerManaged;
+      entries.push_back(std::move(acceleration));
+    }
     const SettingVisibility monitorOn = [](const Config& c) { return c.system.monitor.enabled; };
     entries.push_back(makeEntry(
         SettingsSection::System, "monitor", tr("settings.schema.services.system-monitor.label"),

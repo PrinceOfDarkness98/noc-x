@@ -709,6 +709,7 @@ void ConfigService::fireReloadCallbacks() {
     add(m_lastChange.nightlight, "nightlight");
     add(m_lastChange.location, "location");
     add(m_lastChange.idle, "idle");
+    add(m_lastChange.pointer, "pointer");
     add(m_lastChange.hooks, "hooks");
     add(m_lastChange.theme, "theme");
     add(m_lastChange.controlCenter, "controlCenter");

@@ -51,6 +51,15 @@ namespace x11 {
     bool operator==(const Output&) const = default;
   };
 
+  // An enabled XInput2 slave pointer that exposes `libinput Accel Speed`.
+  struct LibinputPointer {
+    int id = 0;
+    std::string name;
+    // `libinput Accel Profiles Available` in driver order (adaptive, flat, then custom on newer
+    // drivers); empty when the device does not expose it.
+    std::vector<bool> availableProfiles;
+  };
+
   enum class WindowRole { Dock, Popup, Desktop, Toplevel };
   enum class Edge { Left, Right, Top, Bottom };
 
@@ -83,6 +92,17 @@ namespace x11 {
     const std::vector<Output>& outputs() const noexcept { return m_outputs; }
     void setWindowManagerCallback(std::function<void()> callback) { m_windowManagerChanged = std::move(callback); }
     void setOutputsChangedCallback(std::function<void()> callback);
+    // Called after an XInput2 hierarchy change adds or enables a device. Never called when the
+    // server lacks XInput 2.0.
+    void setInputDevicesChangedCallback(std::function<void()> callback);
+    // Queries the device list afresh on every call. X errors from devices that disappear
+    // mid-query are trapped and the device is skipped.
+    std::vector<LibinputPointer> libinputPointers() const;
+    bool hasXi2() const noexcept { return m_hasXi2; }
+    // Writes `libinput Accel Speed`; false when the property is missing or the write fails.
+    bool setLibinputSpeed(int device, float speed) const;
+    // Writes `libinput Accel Profile Enabled`; `profile` must match the device's profile count.
+    bool setLibinputProfile(int device, const std::vector<bool>& profile) const;
 
     WindowId createWindow(
         unsigned long visualId, Geometry geometry, WindowRole role, const std::string& title, EventHandler handler
@@ -153,11 +173,14 @@ namespace x11 {
     bool m_hasRandrGamma = false;
     bool m_hasRandrMonitors = false;
     bool m_hasInputShape = false;
+    int m_xiOpcode = 0;
+    bool m_hasXi2 = false;
     std::vector<Output> m_outputs;
     std::unordered_map<WindowId, Window> m_windows;
     std::vector<std::pair<WindowId, bool>> m_pointerGrabs;
     std::vector<WindowId> m_keyboardGrabs;
     std::function<void()> m_outputsChanged;
+    std::function<void()> m_inputDevicesChanged;
     std::function<void()> m_windowManagerChanged;
   };
 

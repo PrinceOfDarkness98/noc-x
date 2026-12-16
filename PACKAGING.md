@@ -149,7 +149,7 @@ Notes packagers hit often:
 
 - **stb** must provide `stb/stb_image_resize2.h` (and `stb/stb_image_write.h`). Older packages that only ship `stb_image_resize` are not enough. Meson fails the configure check if `stb_image_resize2` is missing.
 - Meson requires **WirePlumber 0.5** (`wireplumber-0.5` pkg-config). 0.4 is not enough.
-- The X11 shell requires pkg-config modules `x11`, `xrandr`, `xext`, `xcb`, `xcb-xfixes`, `xcb-xtest` and `xcb-screensaver`. Include `bspc` for window and workspace integration and `i3lock` for session locking. A compositing manager provides transparency.
+- The X11 shell requires pkg-config modules `x11`, `xrandr`, `xi`, `xext`, `xcb`, `xcb-xfixes`, `xcb-xtest` and `xcb-screensaver`. Include `bspc` for window and workspace integration and `i3lock` for session locking. A compositing manager provides transparency.
 
 ### Vendored (no system package)
 

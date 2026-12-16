@@ -730,6 +730,7 @@ ConfigChangeSet computeConfigChangeSet(const Config& prev, const Config& next) {
       .nightlight = !(prev.nightlight == next.nightlight),
       .location = !(prev.location == next.location),
       .idle = !(prev.idle == next.idle),
+      .pointer = !(prev.pointer == next.pointer),
       .hooks = !(prev.hooks == next.hooks),
       .theme = !(prev.theme == next.theme),
       .controlCenter = !(prev.controlCenter == next.controlCenter),

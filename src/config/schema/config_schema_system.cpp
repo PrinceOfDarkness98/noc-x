@@ -126,6 +126,15 @@ namespace noctalia::config::schema {
     return s;
   }
 
+  const Schema<PointerConfig>& pointerSchema() {
+    static const Schema<PointerConfig> s = {
+        field(&PointerConfig::manage, "manage"),
+        field(&PointerConfig::speed, "speed", kPointerSpeedRange),
+        enumField(&PointerConfig::acceleration, "acceleration", kPointerAccelerations),
+    };
+    return s;
+  }
+
   const Schema<LocationConfig>& locationSchema() {
     static const Schema<LocationConfig> s = {
         field(&LocationConfig::autoLocate, "auto_locate"),

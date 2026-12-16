@@ -873,6 +873,8 @@ void Application::initStyleThemeAndDisplay() {
   m_x11->setWindowManagerCallback(restoreBspwmColors);
   restoreBspwmColors();
   m_gammaService.setX11Connection(m_x11.get());
+  m_pointerSettings.setX11Connection(m_x11.get());
+  m_x11->setInputDevicesChangedCallback([this] { m_pointerSettings.reapply(); });
   m_x11Clipboard = std::make_unique<x11::Clipboard>(m_clipboardService, *m_x11);
   m_virtualKeyboardService.setNativePaste([this](VirtualPasteShortcut shortcut) {
     return m_x11Clipboard->paste(shortcut);
