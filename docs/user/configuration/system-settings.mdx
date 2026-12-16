@@ -1,6 +1,6 @@
 ---
 title: System Settings
-description: The opt-in System Settings window for displays, screen blanking, mouse, bspwm layout, window rules and sxhkd keybinds on X11.
+description: The opt-in System Settings window for displays, screen blanking, mouse, bspwm, tiling layouts, window rules and sxhkd keybinds on X11.
 sidebar:
   order: 6
 ---
@@ -14,7 +14,7 @@ enabled = false   # true enables the window and its IPC commands
 
 You can also turn it on under **Settings → System → System Settings window**. Open it with `noc-x msg system-settings-open`, or bind `system-settings-toggle` to a key. See [Shell IPC](../ipc/shell.mdx).
 
-The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **Mouse** and **bspwm** the lines in the generated file.
+The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **Mouse** and **bspwm** the lines in the generated file, and on **Tiling** those lines plus the saved layouts.
 
 ## Displays
 
@@ -73,7 +73,7 @@ The **Focus** group has:
 
 ## bspwm
 
-The **bspwm**, **Window Rules** and **Keybinds** pages are under **Window Manager**. They use helpers bundled with Noc-X and need Python 3, `bspc` and `sxhkd`. The bspwm and sxhkd plugins do not have to be enabled.
+The **bspwm**, **Tiling**, **Window Rules** and **Keybinds** pages are under **Window Manager**. They use helpers bundled with Noc-X and need Python 3, `bspc` and `sxhkd`. The bspwm and sxhkd plugins do not have to be enabled.
 
 Noc-X writes these pages' settings to two files it owns, so it never rewrites your own configuration lines:
 
@@ -86,7 +86,7 @@ Without `XDG_CONFIG_HOME`, both are under `~/.config`. Noc-X rewrites them on ev
 
 ### Gaps, borders and colours
 
-The page groups the bspwm settings into **Gaps**, **Padding**, **Borders**, **Colours**, **Splits** and **Monocle**. The pointer settings are on the [Mouse](#mouse) page. **Apply** writes the changed settings to the generated file and sets each one in the running bspwm with `bspc config`. A setting bspwm rejects is reported in the notice; the others still apply.
+The page groups the bspwm settings into **Gaps**, **Padding**, **Borders** and **Colours**. The pointer settings are on the [Mouse](#mouse) page, and the split and monocle settings on the [Tiling](#tiling) page. **Apply** writes the changed settings to the generated file and sets each one in the running bspwm with `bspc config`. A setting bspwm rejects is reported in the notice; the others still apply.
 
 A row with the **Override** badge is set by Noc-X. A **Shadowed** badge means your bspwmrc sets the same key again after the generated file is loaded, so your value wins when bspwm starts. A row that says **Set in bspwmrc** shows the value from your own configuration.
 
@@ -111,13 +111,41 @@ Changes apply live, but bspwm reads them at startup only when your bspwmrc loads
 
 Install changes nothing when either line is already there, and it keeps the file's permissions. It refuses a bspwmrc that is a symbolic link, is missing, has more than one hard link or belongs to another user. The page then shows the lines with a **Copy lines** button so you can add them yourself. Keep them at the end, so the generated settings win over earlier lines.
 
+## Tiling
+
+The Tiling page is under **Window Manager**, after bspwm. It sets each workspace's layout, the layouts offered for them, whether new windows float, and bspwm's split and monocle settings. Its bspwm settings use the generated file like the [bspwm page](#bspwm), so **Override**, **Shadowed**, **Set in bspwmrc**, **Reset**, **Restart bspwm** and **Install** behave as described there.
+
+bspwm itself provides **Tiled** and **Monocle**, which always work. The other layouts come from [bsp-layout](https://github.com/phenax/bsp-layout), which is optional and not installed with Noc-X. When `bsp-layout` is not on `PATH`, the page says so and offers only Tiled and Monocle. bsp-layout itself needs `bc`, `bspc` and `man`.
+
+| Layout         | Arrangement                                                   |
+| -------------- | ------------------------------------------------------------- |
+| Tiled          | bspwm's default: each new window splits the focused one       |
+| Monocle        | one window fills the workspace at a time                      |
+| Tall           | master window on the left, the others stacked on its right    |
+| Tall (right)   | master window on the right, the others stacked on its left    |
+| Wide           | master window at the top, the others side by side below it    |
+| Wide (bottom)  | master window at the bottom, the others side by side above it |
+| Grid           | windows in two rows                                           |
+| Grid (rotated) | windows in two columns                                        |
+| Even           | every window gets an equal share                              |
+
+- **Workspaces**: one row per workspace, with a layout picker. Tall, Tall (right), Wide and Wide (bottom) add a **master size** from 10 to 90 percent of the monitor; without one, bsp-layout uses its default of 60 percent. **Apply** sets the layout: Tiled and Monocle with `bspc desktop -l`, stopping bsp-layout's layout on that workspace first, and the others with `bsp-layout set`. **Reset** returns the workspace to Tiled and forgets its saved layout. A saved layout that is now turned off, or needs bsp-layout when it is missing, stays shown with a note until you choose another one.
+- **Enabled layouts**: one switch per layout. Turned-off layouts are hidden from the workspace picker and skipped by the layout commands below; Tiled and Monocle stay in the picker. At least one layout stays on.
+- **New windows**: **Floating by default** adds one match-all rule, `bspc rule -a '*:*:*' state=floating`, live and in the generated file. bspwm applies rules in order and a later rule wins. The generated file puts this rule after your bspwmrc rules and before the [Window Rules](#window-rules), so it overrides a `state` set by bspwmrc rules, and Window Rules can make exceptions, for example `state=tiled` for one app. Turning it on live leaves one-shot Window Rules before it, because adding them again would re-arm them, so until bspwm restarts the floating rule overrides their `state`. Turning it off removes only that rule, by its position in `bspc rule -l`; matching rules from your bspwmrc and Window Rules stay. A matching rule you added live with `bspc rule -a` outside bspwmrc cannot be told apart from Noc-X's, so it may be the one removed. When bspwm has no more matching rules than your bspwmrc and Window Rules account for, Noc-X cannot tell its rule from yours, so it removes none and offers **Restart bspwm** instead.
+- **Splits**: **Split ratio**, **Automatic split**, **Rebalance after closing** (`removal_adjustment`) and, under **Advanced**, **New window side**.
+- **Monocle**: **Monocle for a single window**, **No gaps in monocle** and **No borders in monocle**.
+
+The layout choices, the enabled layouts and Floating by default are saved in `tiling.json` in the bspwm plugin's data directory. bsp-layout keeps its own state under `/tmp`, so it is gone after you log out. When the bundled bspwm plugin is enabled, it restores the saved layouts at login on the workspaces that exist, by name, and adds the floating rule if bspwmrc has not. A layout that needs bsp-layout is skipped with a log message when bsp-layout is missing. While the plugin is disabled, the page shows an **Enable bspwm plugin** button; layout changes still apply until you log out. The floating rule is also in the generated file, so a bspwmrc that loads it adds the rule at startup either way.
+
+Two IPC commands step the focused workspace through the enabled layouts in the order of the table, starting from its saved layout, and save the result: `noc-x msg bspwm-layout-next` and `noc-x msg bspwm-layout-previous`. Bind them in sxhkd or on the [Keybinds](#keybinds) page. They need System Settings enabled, run in the background and log errors. See [Shell IPC](../ipc/shell.mdx).
+
 ## Window Rules
 
 Each rule matches a window by class, instance and title, and sets things such as the workspace, state or layer it opens with. An empty field matches any window. **Detect window** turns the pointer into a crosshair: click a window to fill in its class, instance and title, or press Escape to cancel. **One-shot** applies a rule to the next matching window only.
 
 Rules are listed in file order. When several rules set the same thing for a window, the later rule wins, so use the arrows to reorder them. bspwm stores at most 255 bytes of settings per rule, and the form refuses longer ones.
 
-**Apply** writes the rules to the generated file, removes the rules Noc-X added before from the running bspwm and adds the new list in order. bspwm removes rules by their class, instance and title, so a rule in your bspwmrc with the same three fields is removed too. Noc-X adds those bspwmrc rules back first, in bspwmrc order, as at startup. It can only do that for plain top-level `bspc rule -a` lines; for others the page names the affected class, instance and title, and those rules return at the next bspwm restart. Unchanged one-shot rules are left alone, so only new or edited ones are added again.
+**Apply** writes the rules to the generated file, removes the rules Noc-X added before from the running bspwm and adds the new list in order. bspwm removes rules by their class, instance and title, so a rule in your bspwmrc with the same three fields is removed too. bspc treats an empty field as matching every rule when removing, so Noc-X removes rules with an empty field by their position in `bspc rule -l` instead, and only those with exactly the same three fields. Noc-X adds those bspwmrc rules back first, in bspwmrc order, as at startup. It can only do that for plain top-level `bspc rule -a` lines; for others the page names the affected class, instance and title, and those rules return at the next bspwm restart. Unchanged one-shot rules are left alone, so only new or edited ones are added again.
 
 If the generated file has lines Noc-X cannot read, the page lists them and refuses to save until you fix or delete them.
 

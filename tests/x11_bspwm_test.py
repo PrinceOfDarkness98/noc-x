@@ -135,11 +135,14 @@ class GeneratedSettingsTest(unittest.TestCase):
         self.home = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, {'XDG_CONFIG_HOME': str(self.home)}))
         self.commands = []
+        self.listed = []
 
         def bspc(*args):
             self.commands.append(args)
             if args[0] == 'config' and len(args) == 2:
                 raise ValueError('not running')
+            if args == ('rule', '-l'):
+                return '\n'.join(self.listed)
             return ''
 
         self.enterContext(patch.dict(helper['settings_main'].__globals__, bspc=bspc))
@@ -159,7 +162,8 @@ class GeneratedSettingsTest(unittest.TestCase):
             "bspc rule -a 'Gimp:*:*' 'desktop=^2' state=floating", "bspc rule -a 'kitty:scratch:*' -o sticky=on"])
         path = self.home / 'generated.sh'
         path.write_text(first)
-        self.assertEqual(read(path), ({'window_gap': 8, 'split_ratio': 0.5, 'focus_follows_pointer': True}, rules, []))
+        self.assertEqual(read(path), ({'window_gap': 8, 'split_ratio': 0.5, 'focus_follows_pointer': True}, rules, [],
+                                      False))
 
     def test_unreadable_generated_lines_are_reported_and_block_writes(self):
         path = self.home / 'noc-x/bspwm/bspwmrc.sh'
@@ -299,14 +303,40 @@ class GeneratedSettingsTest(unittest.TestCase):
         path = self.home / 'noc-x/bspwm/bspwmrc.sh'
         path.parent.mkdir(parents=True)
         path.write_text(helper['render_generated']({}, [check({'class': 'Gimp', 'effects': {'state': 'floating'}})]))
+        self.listed = ['Gimp:*:* => state=tiled', 'Firefox:*:* => desktop=^2', 'Gimp:*:* => layer=above',
+                       'Gimp:*:* => state=floating']
         state = helper['settings_main'](['rules-apply', '[{"class": "Gimp", "effects": {"state": "pseudo_tiled"}}]'])
         rules = [command for command in self.commands if command[0] == 'rule']
         self.assertEqual(rules, [
-            ('rule', '-r', 'Gimp:*:*'),
+            ('rule', '-l'), ('rule', '-r', '^4', '^3', '^1'),
             ('rule', '-a', 'Gimp', 'state=tiled'), ('rule', '-a', 'Gimp:*:*', 'layer=above'),
             ('rule', '-a', 'Gimp:*:*', 'state=pseudo_tiled')])
         self.assertIn('Gimp:*:*', state['warning'])
         self.assertIn('next bspwm restart', state['warning'])
+
+    def test_rule_removal_never_sends_a_wildcard_field(self):
+        self.listed = ['kitty:scratch:term => sticky=on', '*:*:* => state=tiled', 'Gimp:*:* -> state=floating',
+                       'Gimp:dialog:* => layer=above', '*:*:* => state=floating']
+        helper['remove_rules'](['*:*:*', 'Gimp:*:*', 'kitty:scratch:term'])
+        self.assertEqual(self.commands, [('rule', '-r', 'kitty:scratch:term'), ('rule', '-l'),
+                                         ('rule', '-r', '^5', '^3', '^2')])
+        check = helper['check_rule']
+        path = self.home / 'noc-x/bspwm/bspwmrc.sh'
+        path.parent.mkdir(parents=True)
+        path.write_text(helper['render_generated']({}, [check({'effects': {'state': 'tiled'}})], True))
+        self.commands.clear()
+        helper['settings_main'](['rules-apply', '[]'])
+        removals = [command for command in self.commands if command[:2] == ('rule', '-r')]
+        self.assertTrue(removals and all(argument.startswith('^') for command in removals for argument in command[2:]))
+        # The removed '*:*:*' triple took the floating rule too, so it is added back.
+        self.assertIn(helper['FLOATING_ARGS'], self.commands)
+        self.assertIn(helper['FLOATING_LINE'], path.read_text().splitlines())
+
+    def test_removal_adjustment_is_a_boolean_setting(self):
+        helper['settings_main'](['settings-apply', '{"removal_adjustment": true}'])
+        self.assertIn(('config', 'removal_adjustment', 'true'), self.commands)
+        with self.assertRaises(ValueError):
+            helper['settings_main'](['settings-apply', '{"removal_adjustment": "yes"}'])
 
     def test_unchanged_one_shot_rules_are_not_added_again(self):
         check, commands = helper['check_rule'], helper['rule_commands']
@@ -320,6 +350,158 @@ class GeneratedSettingsTest(unittest.TestCase):
         self.assertEqual(removals, [('rule', '-r', 'kitty:*:*'), ('rule', '-r', 'Gimp:*:*')])
         self.assertEqual(additions, [('rule', '-a', 'kitty:*:*', '-o', 'state=tiled'),
                                      ('rule', '-a', 'Gimp:*:*', 'state=tiled')])
+
+
+class TilingTest(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.dict(os.environ, {'XDG_CONFIG_HOME': str(self.home)}))
+        self.data = self.home / 'data'
+        self.commands = []
+        self.listed = []
+        self.focused = '1'
+        self.available = True
+        # bsp-layout's per-workspace state, as `bsp-layout get` reports it.
+        self.bsp_state = {}
+        desktops = [{'id': ident, 'name': name, 'layout': 'tiled', 'userLayout': 'tiled', 'root': None}
+                    for ident, name in ((1, '1'), (2, '2'))]
+        monitors = {'monitors': [{'id': 100, 'name': 'main', 'desktops': desktops}]}
+
+        def bspc(*args):
+            self.commands.append(args)
+            if args[0] == 'config' and len(args) == 2:
+                raise ValueError('not running')
+            if args == ('wm', '-d'):
+                return helper['json'].dumps(monitors)
+            if args == ('rule', '-l'):
+                return '\n'.join(self.listed)
+            if args[:2] == ('query', '-D'):
+                return self.focused
+            return ''
+
+        def bsp_layout(*args):
+            if not self.available:
+                raise AssertionError('bsp-layout is not installed')
+            self.commands.append(('bsp-layout', *args))
+            return self.bsp_state.get(args[1], '-') if args[0] == 'get' else ''
+
+        self.enterContext(patch.dict(helper['main'].__globals__, bspc=bspc, bsp_layout=bsp_layout,
+                                     bsp_layout_available=lambda: self.available))
+
+    def run_helper(self, *args):
+        return helper['main']([args[0], str(self.data), *args[1:]])
+
+    def apply(self, changes):
+        return self.run_helper('tiling-apply', helper['json'].dumps(changes))
+
+    def saved(self):
+        return helper['json'].loads((self.data / 'tiling.json').read_text())
+
+    def changes(self):
+        return [command for command in self.commands if command[0] not in ('wm', 'config', 'rule')]
+
+    def test_apply_checks_layouts_sizes_and_enabled_list_before_any_change(self):
+        for bad in ({'desktops': {'1': {'layout': 'spiral'}}},
+                    {'desktops': {'1': {'layout': 'tall', 'master_size': 95}}},
+                    {'desktops': {'1': {'layout': 'tall', 'master_size': 9}}},
+                    {'desktops': {'1': {'layout': 'grid', 'master_size': 50}}},
+                    {'desktops': {'missing': {'layout': 'monocle'}}},
+                    {'desktops': {'1': {'layout': 'wide'}}, 'enabled_layouts': ['tiled', 'tall']},
+                    {'enabled_layouts': []}, {'enabled_layouts': ['tiled', 'bogus']}, {'bogus': True}):
+            with self.subTest(changes=bad), self.assertRaises(ValueError):
+                self.apply(bad)
+        self.assertEqual(self.changes(), [])
+        self.assertFalse((self.data / 'tiling.json').exists())
+
+    def test_custom_layouts_need_bsp_layout_but_tiled_and_monocle_do_not(self):
+        self.available = False
+        with self.assertRaisesRegex(ValueError, 'Install bsp-layout'):
+            self.apply({'desktops': {'1': {'layout': 'tall'}}})
+        state = self.apply({'desktops': {'1': {'layout': 'monocle'}}})
+        self.assertEqual(self.changes(), [('desktop', '0x1', '-l', 'monocle')])
+        self.assertFalse(state['tiling']['bspLayout'])
+        self.assertEqual(self.saved()['desktops'], {'1': {'layout': 'monocle'}})
+
+    def test_leaving_a_custom_layout_stops_bsp_layout_first(self):
+        self.apply({'desktops': {'1': {'layout': 'tall', 'master_size': 70}}})
+        self.assertEqual(self.changes(), [('bsp-layout', 'set', 'tall', '1', '--master-size', '0.7')])
+        self.commands.clear()
+        self.bsp_state['1'] = 'tall'
+        self.apply({'desktops': {'1': {'layout': 'monocle'}}})
+        self.assertEqual(self.changes(), [('bsp-layout', 'get', '1'), ('bsp-layout', 'remove', '1'),
+                                          ('desktop', '0x1', '-l', 'monocle')])
+        self.commands.clear()
+        self.run_helper('tiling-reset', 'desktop:1')
+        self.assertIn(('desktop', '0x1', '-l', 'tiled'), self.changes())
+        self.assertEqual(self.saved()['desktops'], {})
+
+    def test_restore_applies_saved_layouts_to_existing_workspaces(self):
+        self.data.mkdir()
+        (self.data / 'tiling.json').write_text(helper['json'].dumps({
+            'desktops': {'1': {'layout': 'tall', 'master_size': 55}, '2': {'layout': 'monocle'},
+                         'unplugged': {'layout': 'grid'}},
+            'floating_default': True}))
+        self.assertEqual(self.run_helper('restore')['warning'], '')
+        self.assertEqual(self.changes(), [('bsp-layout', 'set', 'tall', '1', '--master-size', '0.55'),
+                                          ('bsp-layout', 'get', '2'), ('desktop', '0x2', '-l', 'monocle')])
+        self.assertIn(helper['FLOATING_ARGS'], self.commands)
+        self.commands.clear()
+        self.available = False
+        self.listed = [helper['FLOATING_LISTED']]
+        warning = self.run_helper('restore')['warning']
+        self.assertIn('bsp-layout is not installed', warning)
+        self.assertEqual(self.changes(), [('desktop', '0x2', '-l', 'monocle')])
+        self.assertNotIn(helper['FLOATING_ARGS'], self.commands)
+
+    def test_layout_cycle_follows_canonical_order_and_skips_disabled_layouts(self):
+        self.apply({'enabled_layouts': ['grid', 'tiled', 'tall', 'monocle'], 'desktops': {'1': {'layout': 'tall'}}})
+        steps = [self.run_helper('layout-cycle', direction)['layout']
+                 for direction in ('next', 'next', 'previous', 'previous', 'previous')]
+        self.assertEqual(steps, ['grid', 'tiled', 'grid', 'tall', 'monocle'])
+        self.available = False
+        steps = [self.run_helper('layout-cycle', 'next')['layout'] for _ in range(2)]
+        self.assertEqual(steps, ['tiled', 'monocle'])
+        self.assertEqual(self.saved()['desktops']['1'], {'layout': 'monocle'})
+        with self.assertRaises(ValueError):
+            self.run_helper('layout-cycle', 'sideways')
+
+    def test_floating_default_adds_and_removes_only_its_own_rule(self):
+        path = self.home / 'noc-x/bspwm/bspwmrc.sh'
+        self.listed = [helper['FLOATING_LISTED'], 'Gimp:*:* => state=tiled']
+        self.apply({'floating_default': True})
+        self.assertIn(helper['FLOATING_ARGS'], self.commands)
+        self.assertIn(helper['FLOATING_LINE'], path.read_text().splitlines())
+        self.assertEqual(helper['read_generated'](path)[1:], ([], [], True))
+        self.commands.clear()
+        # The user's own match-all rule from bspwmrc comes first; Noc-X's was added at the tail.
+        self.listed = [helper['FLOATING_LISTED'], 'Gimp:*:* => state=tiled', helper['FLOATING_LISTED']]
+        self.run_helper('tiling-reset', 'floating_default')
+        removals = [command for command in self.commands if command[:2] == ('rule', '-r')]
+        self.assertEqual(removals, [('rule', '-r', '^3')])
+        self.assertNotIn(helper['FLOATING_LINE'], path.read_text().splitlines())
+        self.assertFalse(self.saved()['floating_default'])
+
+    def test_floating_off_keeps_a_user_copy_when_noc_x_rule_is_not_live(self):
+        rc = self.home / 'bspwm/bspwmrc'
+        rc.parent.mkdir()
+        # This bspwmrc does not source the generated file.
+        rc.write_text("bspc rule -a '*:*:*' state=floating\n")
+        self.apply({'floating_default': True})
+        self.commands.clear()
+        self.listed = [helper['FLOATING_LISTED'], 'Gimp:*:* => state=tiled']
+        state = self.run_helper('tiling-reset', 'floating_default')
+        self.assertEqual([command for command in self.commands if command[:2] == ('rule', '-r')], [])
+        self.assertEqual(state['restartNeeded'], ['floating_default'])
+        self.assertNotIn(helper['FLOATING_LINE'], (self.home / 'noc-x/bspwm/bspwmrc.sh').read_text().splitlines())
+        self.assertFalse(self.saved()['floating_default'])
+        # With Noc-X's copy live after the user's, only Noc-X's is removed.
+        self.apply({'floating_default': True})
+        self.commands.clear()
+        self.listed = [helper['FLOATING_LISTED'], helper['FLOATING_LISTED']]
+        state = self.run_helper('tiling-reset', 'floating_default')
+        self.assertEqual([command for command in self.commands if command[:2] == ('rule', '-r')],
+                         [('rule', '-r', '^2')])
+        self.assertEqual(state['restartNeeded'], [])
 
 
 if __name__ == "__main__":

@@ -33,12 +33,20 @@ namespace system_settings {
 
     // Names a setting in the restart notice.
     using LabelFor = std::function<std::string(std::string_view key)>;
+    // Reads page-specific fields from a result that carries settings; false marks the result malformed.
+    using ExtraState = std::function<bool(const nlohmann::json& data)>;
 
     BspwmSettings(ClipboardService* clipboard, LabelFor labelFor);
+    // `readArgs` is the helper operation that reads the state, `settings` unless a page needs more.
+    BspwmSettings(ClipboardService* clipboard, LabelFor labelFor, std::vector<std::string> readArgs, ExtraState extra);
     ~BspwmSettings();
 
     BspwmSettings(const BspwmSettings&) = delete;
     BspwmSettings& operator=(const BspwmSettings&) = delete;
+
+    // Own restart-notice text for a key, or empty to list it in the shared "cannot unset" sentence.
+    using RestartNoteFor = std::function<std::string(std::string_view key)>;
+    void setRestartNoteFor(RestartNoteFor noteFor) { m_restartNoteFor = std::move(noteFor); }
 
     void setCallbacks(const PageCallbacks& callbacks) { m_callbacks = callbacks; }
     [[nodiscard]] const PageCallbacks& callbacks() const noexcept { return m_callbacks; }
@@ -69,6 +77,8 @@ namespace system_settings {
     void setError(std::string message);
 
     [[nodiscard]] bool hasPending() const { return m_loaded && !m_staged.empty(); }
+    // The staged edits as one JSON object.
+    [[nodiscard]] nlohmann::json stagedJson() const;
     void applyAll();
     // Drops staged edits of `keys` when there are any; otherwise resets the owned ones to bspwmrc.
     void resetKeys(const std::vector<std::string>& keys);
@@ -102,6 +112,9 @@ namespace system_settings {
 
     ClipboardService* m_clipboard;
     LabelFor m_labelFor;
+    std::vector<std::string> m_readArgs;
+    ExtraState m_extra;
+    RestartNoteFor m_restartNoteFor;
     PageCallbacks m_callbacks;
     std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
 

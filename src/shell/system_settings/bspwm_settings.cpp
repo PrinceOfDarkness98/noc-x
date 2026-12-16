@@ -40,7 +40,13 @@ namespace system_settings {
   }
 
   BspwmSettings::BspwmSettings(ClipboardService* clipboard, LabelFor labelFor)
-      : m_clipboard(clipboard), m_labelFor(std::move(labelFor)) {}
+      : BspwmSettings(clipboard, std::move(labelFor), {"settings"}, {}) {}
+
+  BspwmSettings::BspwmSettings(
+      ClipboardService* clipboard, LabelFor labelFor, std::vector<std::string> readArgs, ExtraState extra
+  )
+      : m_clipboard(clipboard), m_labelFor(std::move(labelFor)), m_readArgs(std::move(readArgs)),
+        m_extra(std::move(extra)) {}
 
   BspwmSettings::~BspwmSettings() { *m_alive = false; }
 
@@ -56,7 +62,7 @@ namespace system_settings {
 
   void BspwmSettings::refresh() {
     if (m_loaded && !m_busy) {
-      start({"settings"}, {}, true);
+      start(m_readArgs, {}, true);
     }
   }
 
@@ -109,6 +115,9 @@ namespace system_settings {
       auto installLines = reader.strings("installLines");
       const auto restartNeeded = reader.strings("restartNeeded", false);
       const auto warning = reader.string("warning", false);
+      if (valid && reader.ok() && m_extra) {
+        valid = m_extra(data);
+      }
       if (!valid || !reader.ok()) {
         m_message = i18n::tr("system-settings.errors.helper-format");
         m_messageIsError = true;
@@ -203,15 +212,19 @@ namespace system_settings {
     notifyRebuild();
   }
 
-  void BspwmSettings::applyAll() {
-    if (!hasPending() || m_busy) {
-      return;
-    }
+  nlohmann::json BspwmSettings::stagedJson() const {
     nlohmann::json changes = nlohmann::json::object();
     for (const auto& [key, value] : m_staged) {
       changes[key] = value;
     }
-    run({"settings-apply", changes.dump()});
+    return changes;
+  }
+
+  void BspwmSettings::applyAll() {
+    if (!hasPending() || m_busy) {
+      return;
+    }
+    run({"settings-apply", stagedJson().dump()});
   }
 
   void BspwmSettings::resetKeys(const std::vector<std::string>& keys) {
@@ -259,7 +272,7 @@ namespace system_settings {
     if (!m_loaded && !m_busy) {
       DeferredCall::callLater([this] {
         if (!m_loaded && !m_busy) {
-          run({"settings"});
+          run(m_readArgs);
           notifyRebuild();
         }
       });
@@ -378,7 +391,14 @@ namespace system_settings {
     }
     // Keys shown on one row share a label, so name it once.
     std::vector<std::string> labels;
+    std::vector<std::string> notes;
     for (const auto& key : m_restartNeeded) {
+      if (auto note = m_restartNoteFor ? m_restartNoteFor(key) : std::string{}; !note.empty()) {
+        if (!std::ranges::contains(notes, note)) {
+          notes.push_back(std::move(note));
+        }
+        continue;
+      }
       auto label = m_labelFor(key);
       if (!std::ranges::contains(labels, label)) {
         labels.push_back(std::move(label));
@@ -415,9 +435,12 @@ namespace system_settings {
             .maxLines = 3,
         })
     );
-    root.addChild(
-        makeNotice(i18n::tr("system-settings.bspwm.restart.notice", "settings", names), scale, false, std::move(action))
-    );
+    std::string text =
+        names.empty() ? std::string{} : i18n::tr("system-settings.bspwm.restart.notice", "settings", names);
+    for (const auto& note : notes) {
+      text += (text.empty() ? "" : " ") + note;
+    }
+    root.addChild(makeNotice(text, scale, false, std::move(action)));
   }
 
 } // namespace system_settings

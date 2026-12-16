@@ -423,6 +423,24 @@ namespace noctalia::cli {
         {},
         false
     };
+    inline constexpr Command bspwmLayoutNext{"bspwm-layout-next",
+                                             "Step the focused bspwm workspace to the next enabled Tiling layout",
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             {},
+                                             false};
+    inline constexpr Command bspwmLayoutPrevious{
+        "bspwm-layout-previous",
+        "Step the focused bspwm workspace to the previous enabled Tiling layout",
+        {},
+        {},
+        {},
+        {},
+        {},
+        false
+    };
     inline constexpr Command caffeineDisable{
         "caffeine-disable", "Disable caffeine (idle inhibitor)", {}, {}, {}, {}, {}, false
     };
@@ -982,6 +1000,8 @@ namespace noctalia::cli {
       msg::brightnessOsd,
       msg::brightnessSet,
       msg::brightnessUp,
+      msg::bspwmLayoutNext,
+      msg::bspwmLayoutPrevious,
       msg::caffeineDisable,
       msg::caffeineEnable,
       msg::caffeineToggle,

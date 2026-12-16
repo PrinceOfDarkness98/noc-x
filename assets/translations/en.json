@@ -5458,7 +5458,7 @@
         "manual": "Noc-X cannot edit {path} safely (it is missing, a symbolic link, or not a regular file you own). Add these lines to the end of your bspwmrc so bspwm loads these settings at startup.",
         "not-installed": "bspwm does not load these settings at startup yet. Install adds the two lines below to the end of {path}; changes apply live either way."
       },
-      "keywords": "tiling window manager gaps padding borders colors colours split monocle bspc bspwmrc",
+      "keywords": "window manager gaps padding borders colors colours bspc bspwmrc",
       "owner": {
         "shadowed": "A later line in bspwmrc sets this again at startup.",
         "user": "Set in bspwmrc."
@@ -5477,26 +5477,16 @@
         "borders": "Borders",
         "colors": "Colours",
         "gaps": "Gaps",
-        "monocle": "Monocle",
-        "padding": "Padding",
-        "splits": "Splits"
+        "padding": "Padding"
       },
       "settings": {
         "active_border_color": {
           "description": "Border colour of the focused window on an unfocused monitor",
           "label": "Active border"
         },
-        "automatic_scheme": {
-          "description": "How new windows split the focused one",
-          "label": "Automatic split"
-        },
         "border_width": {
           "description": "Width of window borders, in pixels",
           "label": "Border width"
-        },
-        "borderless_monocle": {
-          "description": "Remove borders of tiled windows in the monocle layout",
-          "label": "No borders in monocle"
         },
         "borderless_singleton": {
           "description": "Remove the border of the only window on the only monitor",
@@ -5509,14 +5499,6 @@
         "focused_border_color": {
           "description": "Border colour of the focused window",
           "label": "Focused border"
-        },
-        "gapless_monocle": {
-          "description": "Remove gaps of tiled windows in the monocle layout",
-          "label": "No gaps in monocle"
-        },
-        "initial_polarity": {
-          "description": "Which side a new window takes when it splits a single window",
-          "label": "New window side"
         },
         "left_padding": {
           "description": "Space kept free at the left of every monitor",
@@ -5534,14 +5516,6 @@
           "description": "Space kept free at the right of every monitor",
           "label": "Right padding"
         },
-        "single_monocle": {
-          "description": "Use the monocle layout when a workspace has one tiled window",
-          "label": "Monocle for a single window"
-        },
-        "split_ratio": {
-          "description": "Share of the space the existing window keeps when a new one opens",
-          "label": "Split ratio"
-        },
         "top_padding": {
           "description": "Space kept free at the top of every monitor",
           "label": "Top padding"
@@ -5554,14 +5528,7 @@
       "status": {
         "reading": "Reading bspwm settings…"
       },
-      "title": "bspwm",
-      "values": {
-        "alternate": "Alternate",
-        "first_child": "First (left or top)",
-        "longest_side": "Longest side",
-        "second_child": "Second (right or bottom)",
-        "spiral": "Spiral"
-      }
+      "title": "bspwm"
     },
     "categories": {
       "input-output": "Input & Output",
@@ -5787,6 +5754,112 @@
         "mod5": "Mod5",
         "none": "Off",
         "shift": "Shift"
+      }
+    },
+    "tiling": {
+      "bsp-layout-missing": "Install bsp-layout for tall, wide, grid and even layouts. Tiled and monocle work without it.",
+      "desktops": {
+        "description": "On {monitor}",
+        "disabled": "{layout} is turned off under Enabled layouts. It stays until you choose another layout.",
+        "label": "Workspace {workspace}",
+        "unavailable": "{layout} needs bsp-layout, which is not installed, so it is skipped at login until you choose another layout."
+      },
+      "floating": {
+        "description": "Adds a match-all state=floating rule, so new windows float. Window Rules come after it and win, so add per-app exceptions such as state=tiled there. One-shot rules follow it only after bspwm restarts.",
+        "label": "Floating by default",
+        "restart": "The match-all floating rule cannot be removed safely while bspwm runs; it is dropped when bspwm restarts."
+      },
+      "keywords": "tiling layout layouts workspace desktop tiled monocle tall wide grid even master floating split ratio scheme bsp-layout",
+      "layouts": {
+        "even": {
+          "description": "Every window gets an equal share (bsp-layout)",
+          "label": "Even"
+        },
+        "grid": {
+          "description": "Windows in two rows (bsp-layout)",
+          "label": "Grid"
+        },
+        "monocle": {
+          "description": "One window fills the workspace at a time (bspwm)",
+          "label": "Monocle"
+        },
+        "needs-bsp-layout": "Needs bsp-layout.",
+        "notice": "Disabled layouts are hidden from the workspace picker and skipped by noc-x msg bspwm-layout-next and bspwm-layout-previous. Tiled and monocle stay in the picker.",
+        "rgrid": {
+          "description": "Windows in two columns (bsp-layout)",
+          "label": "Grid (rotated)"
+        },
+        "rtall": {
+          "description": "Master window on the right, the others stacked to its left (bsp-layout)",
+          "label": "Tall (right)"
+        },
+        "rwide": {
+          "description": "Master window at the bottom, the others side by side above it (bsp-layout)",
+          "label": "Wide (bottom)"
+        },
+        "tall": {
+          "description": "Master window on the left, the others stacked to its right (bsp-layout)",
+          "label": "Tall"
+        },
+        "tiled": {
+          "description": "Each new window splits the focused one (bspwm)",
+          "label": "Tiled"
+        },
+        "wide": {
+          "description": "Master window at the top, the others side by side below it (bsp-layout)",
+          "label": "Wide"
+        }
+      },
+      "plugin": {
+        "enable": "Enable bspwm plugin",
+        "enabling": "Enabling…",
+        "not-installed": "The bundled bspwm plugin is not installed, so saved layouts and floating by default are not restored at login.",
+        "required": "Saved layouts and floating by default are restored at login only while the bundled bspwm plugin is enabled. Changes here apply now either way."
+      },
+      "sections": {
+        "desktops": "Workspaces",
+        "layouts": "Enabled layouts",
+        "monocle": "Monocle",
+        "splits": "Splits",
+        "windows": "New windows"
+      },
+      "settings": {
+        "automatic_scheme": {
+          "description": "How new windows split the focused one",
+          "label": "Automatic split"
+        },
+        "borderless_monocle": {
+          "description": "Remove borders of tiled windows in the monocle layout",
+          "label": "No borders in monocle"
+        },
+        "gapless_monocle": {
+          "description": "Remove gaps of tiled windows in the monocle layout",
+          "label": "No gaps in monocle"
+        },
+        "initial_polarity": {
+          "description": "Which side a new window takes when it splits a single window",
+          "label": "New window side"
+        },
+        "removal_adjustment": {
+          "description": "When a window closes, split the space again following the automatic split scheme",
+          "label": "Rebalance after closing"
+        },
+        "single_monocle": {
+          "description": "Use the monocle layout when a workspace has one tiled window",
+          "label": "Monocle for a single window"
+        },
+        "split_ratio": {
+          "description": "Share of the space the existing window keeps when a new one opens",
+          "label": "Split ratio"
+        }
+      },
+      "title": "Tiling",
+      "values": {
+        "alternate": "Alternate",
+        "first_child": "First (left or top)",
+        "longest_side": "Longest side",
+        "second_child": "Second (right or bottom)",
+        "spiral": "Spiral"
       }
     },
     "window": {

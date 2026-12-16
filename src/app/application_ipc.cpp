@@ -398,6 +398,13 @@ void Application::initIpc() {
   m_ipcService.bind(noctalia::cli::msg::systemSettingsToggle, systemSettingsCommand("system-settings-toggle", [this] {
                       m_systemSettingsWindow.toggle();
                     }));
+  // The layout runs asynchronously; the bspwm helper's errors go to the log.
+  m_ipcService.bind(noctalia::cli::msg::bspwmLayoutNext, systemSettingsCommand("bspwm-layout-next", [this] {
+                      m_systemSettingsWindow.cycleLayout(true);
+                    }));
+  m_ipcService.bind(noctalia::cli::msg::bspwmLayoutPrevious, systemSettingsCommand("bspwm-layout-previous", [this] {
+                      m_systemSettingsWindow.cycleLayout(false);
+                    }));
 
   m_ipcService.bindCycle(noctalia::cli::msg::workspaceSwitch, [this](const std::string& args) -> std::string {
     const auto parts = noctalia::ipc::splitWords(args);

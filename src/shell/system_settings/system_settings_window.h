@@ -32,6 +32,7 @@ namespace scripting {
 
 namespace system_settings {
   class DisplaysPage;
+  class TilingPage;
 } // namespace system_settings
 
 // Opt-in System Settings window ([system_settings] enabled) for X11 desktop controls: displays, bspwm,
@@ -56,6 +57,8 @@ public:
   void open();
   void close();
   void toggle();
+  // Steps the focused bspwm workspace to the next or previous enabled Tiling layout, open or not.
+  void cycleLayout(bool forward);
   [[nodiscard]] bool isOpen() const noexcept { return m_surface != nullptr && m_surface->isRunning(); }
 
   void setTextScale(float scale);
@@ -108,6 +111,7 @@ private:
   AnimationManager m_animations;
   std::vector<std::unique_ptr<system_settings::Page>> m_pages;
   system_settings::DisplaysPage* m_displaysPage = nullptr;
+  system_settings::TilingPage* m_tilingPage = nullptr;
   std::vector<Category> m_categories;
   system_settings::Page* m_activePage = nullptr;
 
