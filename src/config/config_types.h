@@ -1675,6 +1675,26 @@ struct NightLightConfig {
   bool operator==(const NightLightConfig&) const = default;
 };
 
+enum class PointerAcceleration : std::uint8_t {
+  Adaptive = 0,
+  Flat = 1,
+};
+
+constexpr EnumOption<PointerAcceleration> kPointerAccelerations[] = {
+    {PointerAcceleration::Adaptive, "adaptive", "settings.options.pointer-acceleration.adaptive"},
+    {PointerAcceleration::Flat, "flat", "settings.options.pointer-acceleration.flat"},
+};
+
+// libinput pointer speed and acceleration profile, written to every libinput slave pointer.
+// Turning `manage` off leaves the last written values in place until the X server restarts.
+struct PointerConfig {
+  bool manage = false;
+  float speed = 0.0F; // libinput Accel Speed, -1.0..1.0
+  PointerAcceleration acceleration = PointerAcceleration::Adaptive;
+
+  bool operator==(const PointerConfig&) const = default;
+};
+
 struct LocationConfig {
   // Single source of truth for "where am I". Resolution priority:
   //   auto_locate (IP) -> address (geocoded) -> manual latitude/longitude.
@@ -2057,6 +2077,7 @@ struct Config {
   NightLightConfig nightlight;
   LocationConfig location;
   IdleConfig idle;
+  PointerConfig pointer;
   HooksConfig hooks;
   ThemeConfig theme;
   ControlCenterConfig controlCenter;
@@ -2089,6 +2110,7 @@ struct ConfigChangeSet {
   bool nightlight = true;
   bool location = true;
   bool idle = true;
+  bool pointer = true;
   bool hooks = true;
   bool theme = true;
   bool controlCenter = true;
@@ -2120,6 +2142,7 @@ struct ConfigChangeSet {
         || nightlight
         || location
         || idle
+        || pointer
         || hooks
         || theme
         || controlCenter

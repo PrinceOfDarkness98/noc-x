@@ -69,6 +69,7 @@ pangocairo_dep      = dependency('pangocairo')
 xkbcommon_dep       = dependency('xkbcommon')
 x11_dep             = dependency('x11')
 xrandr_dep          = dependency('xrandr')
+xi_dep              = dependency('xi')
 xext_dep            = dependency('xext')
 xcb_dep             = dependency('xcb')
 xcb_xfixes_dep      = dependency('xcb-xfixes')
@@ -770,6 +771,7 @@ _noc_x_sources = files(
   'src/system/easyeffects_service.cpp',
   'src/system/day_night_schedule.cpp',
   'src/system/gamma_service.cpp',
+  'src/system/pointer_settings.cpp',
   'src/system/location_service.cpp',
   'src/capture/toplevel_thumbnail_capture.cpp',
   'src/capture/screencopy_util.cpp',
@@ -901,7 +903,7 @@ _noc_x_system_dependencies = [
   libwebp_dep,
   sndfile_dep,
 ] + jemalloc_deps + (dl_dep.found() ? [dl_dep] : [])
-_noc_x_system_dependencies += [x11_dep, xrandr_dep, xext_dep, xcb_dep, xcb_xfixes_dep, xcb_xtest_dep, xcb_screensaver_dep]
+_noc_x_system_dependencies += [x11_dep, xrandr_dep, xi_dep, xext_dep, xcb_dep, xcb_xfixes_dep, xcb_xtest_dep, xcb_screensaver_dep]
 
 _noc_x_dependencies = _noc_x_system_dependencies + [
   fzy_dep,
@@ -1140,6 +1142,7 @@ if build_tests
     'path_browse',
     'pipewire_error',
     'pipewire_route_cache',
+    'pointer_settings',
     'privacy_capture_classification',
     'plugin_app_icon_path',
     'plugin_bindings',

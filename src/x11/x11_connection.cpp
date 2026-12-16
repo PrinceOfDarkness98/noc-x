@@ -11,6 +11,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/extensions/Xrandr.h>
 #include <X11/extensions/dpms.h>
 #include <X11/extensions/shape.h>
@@ -20,6 +21,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <linux/input-event-codes.h>
 #include <memory>
@@ -34,6 +36,120 @@ namespace x11 {
   namespace {
 
     template <typename T> auto owned(T* reply) { return std::unique_ptr<T, decltype(&std::free)>(reply, &std::free); }
+
+    // Xlib's default error handler exits the process. While an ErrorTrap is alive, X errors are
+    // recorded instead; the constructor flushes earlier requests first so their errors still reach
+    // the previous handler. Traps nest: an inner trap's errors also count as failures of the outer.
+    class ErrorTrap {
+    public:
+      explicit ErrorTrap(Display* display) : m_display(display) {
+        XSync(m_display, False);
+        m_outerFailed = std::exchange(s_failed, false);
+        m_previous = XSetErrorHandler(&ErrorTrap::record);
+      }
+      ~ErrorTrap() {
+        XSync(m_display, False);
+        XSetErrorHandler(m_previous);
+        s_failed = s_failed || m_outerFailed;
+      }
+      ErrorTrap(const ErrorTrap&) = delete;
+      ErrorTrap& operator=(const ErrorTrap&) = delete;
+
+      bool failed() {
+        XSync(m_display, False);
+        return s_failed;
+      }
+
+    private:
+      static int record(Display* /*display*/, XErrorEvent* /*error*/) {
+        s_failed = true;
+        return 0;
+      }
+
+      static inline bool s_failed = false;
+      Display* m_display;
+      XErrorHandler m_previous = nullptr;
+      bool m_outerFailed = false;
+    };
+
+    // An XInput2 device property, holding `count` items of `format` bits each.
+    struct XiProperty {
+      Atom type = None;
+      int format = 0;
+      unsigned long count = 0;
+      std::vector<unsigned char> data;
+    };
+
+    std::optional<XiProperty> getXiProperty(Display* display, int device, Atom property) {
+      if (property == None) {
+        return std::nullopt;
+      }
+      Atom type = None;
+      int format = 0;
+      unsigned long count = 0;
+      unsigned long remaining = 0;
+      unsigned char* raw = nullptr;
+      ErrorTrap trap(display);
+      const Status status = XIGetProperty(
+          display, device, property, 0, 64, False, AnyPropertyType, &type, &format, &count, &remaining, &raw
+      );
+      const std::unique_ptr<unsigned char, decltype(&XFree)> data(raw, &XFree);
+      if (trap.failed() || status != Success || type == None || raw == nullptr) {
+        return std::nullopt;
+      }
+      if (format != 8 && format != 16 && format != 32) {
+        return std::nullopt;
+      }
+      XiProperty result{.type = type, .format = format, .count = count, .data = {}};
+      result.data.assign(raw, raw + count * static_cast<unsigned long>(format / 8));
+      return result;
+    }
+
+    bool changeXiProperty(Display* display, int device, Atom property, XiProperty& value) {
+      ErrorTrap trap(display);
+      XIChangeProperty(
+          display, device, property, value.type, value.format, PropModeReplace, value.data.data(),
+          static_cast<int>(value.count)
+      );
+      return !trap.failed();
+    }
+
+    long xiItem(const XiProperty& property, unsigned long index) {
+      const auto* item = property.data.data() + index * static_cast<unsigned long>(property.format / 8);
+      switch (property.format) {
+      case 8:
+        return *item;
+      case 16: {
+        std::int16_t value = 0;
+        std::memcpy(&value, item, sizeof(value));
+        return value;
+      }
+      default: {
+        std::int32_t value = 0;
+        std::memcpy(&value, item, sizeof(value));
+        return value;
+      }
+      }
+    }
+
+    void setXiItem(XiProperty& property, unsigned long index, long value) {
+      auto* item = property.data.data() + index * static_cast<unsigned long>(property.format / 8);
+      switch (property.format) {
+      case 8:
+        *item = static_cast<unsigned char>(value);
+        break;
+      case 16: {
+        const auto narrow = static_cast<std::int16_t>(value);
+        std::memcpy(item, &narrow, sizeof(narrow));
+        break;
+      }
+      default: {
+        const auto narrow = static_cast<std::int32_t>(value);
+        std::memcpy(item, &narrow, sizeof(narrow));
+        break;
+      }
+      }
+    }
 
     std::uint32_t keyboardModifiers(unsigned int state) {
       return ((state & ShiftMask) ? KeyMod::Shift : 0)
@@ -350,6 +466,18 @@ namespace x11 {
     m_hasInputShape = XShapeQueryExtension(m_display, &eventBase, &errorBase)
         && XShapeQueryVersion(m_display, &major, &minor)
         && (major > 1 || (major == 1 && minor >= 1));
+    int xiEvent = 0;
+    if (XQueryExtension(m_display, "XInputExtension", &m_xiOpcode, &xiEvent, &errorBase)) {
+      int xiMajor = 2;
+      int xiMinor = 0;
+      m_hasXi2 = XIQueryVersion(m_display, &xiMajor, &xiMinor) == Success;
+    }
+    if (m_hasXi2) {
+      std::array<unsigned char, XIMaskLen(XI_LASTEVENT)> mask{};
+      XISetMask(mask.data(), XI_HierarchyChanged);
+      XIEventMask eventMask{.deviceid = XIAllDevices, .mask_len = static_cast<int>(mask.size()), .mask = mask.data()};
+      XISelectEvents(m_display, m_root, &eventMask, 1);
+    }
     m_nxBlurAtom = XInternAtom(m_display, "_NX_PICOM_BLUR_REGION", False);
     m_nxBlurSelection = XInternAtom(m_display, ("_NX_PICOM_BLUR_S" + std::to_string(m_screen)).c_str(), False);
     const Atom blur = XInternAtom(m_display, "_KDE_NET_WM_BLUR_BEHIND_REGION", True);
@@ -481,6 +609,84 @@ namespace x11 {
   }
 
   void Connection::setOutputsChangedCallback(std::function<void()> callback) { m_outputsChanged = std::move(callback); }
+
+  void Connection::setInputDevicesChangedCallback(std::function<void()> callback) {
+    m_inputDevicesChanged = std::move(callback);
+  }
+
+  std::vector<LibinputPointer> Connection::libinputPointers() const {
+    std::vector<LibinputPointer> pointers;
+    if (m_display == nullptr || !m_hasXi2) {
+      return pointers;
+    }
+    ErrorTrap trap(m_display);
+    // Atoms that do not exist yet mean no libinput device has registered the property.
+    const Atom speedAtom = XInternAtom(m_display, "libinput Accel Speed", True);
+    if (speedAtom == None) {
+      return pointers;
+    }
+    const Atom availableAtom = XInternAtom(m_display, "libinput Accel Profiles Available", True);
+    int count = 0;
+    const std::unique_ptr<XIDeviceInfo, decltype(&XIFreeDeviceInfo)> devices(
+        XIQueryDevice(m_display, XIAllDevices, &count), &XIFreeDeviceInfo
+    );
+    if (trap.failed()) {
+      return pointers;
+    }
+    for (int i = 0; devices != nullptr && i < count; ++i) {
+      const auto& info = devices.get()[i];
+      if (info.use != XISlavePointer || !info.enabled || !getXiProperty(m_display, info.deviceid, speedAtom)) {
+        continue;
+      }
+      LibinputPointer pointer{
+          .id = info.deviceid, .name = info.name != nullptr ? info.name : "", .availableProfiles = {}
+      };
+      if (const auto available = getXiProperty(m_display, info.deviceid, availableAtom);
+          available && available->type == XA_INTEGER) {
+        for (unsigned long j = 0; j < available->count; ++j) {
+          pointer.availableProfiles.push_back(xiItem(*available, j) != 0);
+        }
+      }
+      pointers.push_back(std::move(pointer));
+    }
+    return pointers;
+  }
+
+  bool Connection::setLibinputSpeed(int device, float speed) const {
+    static_assert(sizeof(float) == 4);
+    if (m_display == nullptr || !m_hasXi2) {
+      return false;
+    }
+    ErrorTrap trap(m_display);
+    const Atom speedAtom = XInternAtom(m_display, "libinput Accel Speed", True);
+    const Atom floatAtom = XInternAtom(m_display, "FLOAT", True);
+    auto property = getXiProperty(m_display, device, speedAtom);
+    if (!property
+        || floatAtom == None
+        || property->type != floatAtom
+        || property->format != 32
+        || property->count < 1) {
+      return false;
+    }
+    std::memcpy(property->data.data(), &speed, sizeof(speed));
+    return changeXiProperty(m_display, device, speedAtom, *property) && !trap.failed();
+  }
+
+  bool Connection::setLibinputProfile(int device, const std::vector<bool>& profile) const {
+    if (m_display == nullptr || !m_hasXi2) {
+      return false;
+    }
+    ErrorTrap trap(m_display);
+    const Atom enabledAtom = XInternAtom(m_display, "libinput Accel Profile Enabled", True);
+    auto property = getXiProperty(m_display, device, enabledAtom);
+    if (!property || property->type != XA_INTEGER || property->count != profile.size()) {
+      return false;
+    }
+    for (std::size_t i = 0; i < profile.size(); ++i) {
+      setXiItem(*property, i, profile[i] ? 1 : 0);
+    }
+    return changeXiProperty(m_display, device, enabledAtom, *property) && !trap.failed();
+  }
 
   void Connection::updateOutputs() {
     std::vector<Output> outputs;
@@ -1041,9 +1247,20 @@ namespace x11 {
     }
     bool outputsChanged = false;
     bool clientStackingChanged = false;
+    bool inputDevicesChanged = false;
     while (XEventsQueued(m_display, QueuedAlready) > 0) {
       XEvent event{};
       XNextEvent(m_display, &event);
+      if (m_hasXi2 && event.type == GenericEvent && event.xcookie.extension == m_xiOpcode) {
+        if (XGetEventData(m_display, &event.xcookie)) {
+          if (event.xcookie.evtype == XI_HierarchyChanged) {
+            const auto* hierarchy = static_cast<const XIHierarchyEvent*>(event.xcookie.data);
+            inputDevicesChanged = inputDevicesChanged || (hierarchy->flags & (XISlaveAdded | XIDeviceEnabled)) != 0;
+          }
+          XFreeEventData(m_display, &event.xcookie);
+        }
+        continue;
+      }
       if (m_locker
           && event.type == DestroyNotify
           && !event.xdestroywindow.send_event
@@ -1126,6 +1343,9 @@ namespace x11 {
     }
     if (clientStackingChanged) {
       restackDocks();
+    }
+    if (inputDevicesChanged && m_inputDevicesChanged) {
+      m_inputDevicesChanged();
     }
   }
 

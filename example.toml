@@ -389,6 +389,13 @@ timeout = 660
 action = "screen_off"
 enabled = false
 
+# ── Pointer ───────────────────────────────────────────────────────────────────
+
+[pointer]
+manage               = false        # opt in to setting libinput pointers
+speed                = 0.0          # -1.0..1.0
+acceleration         = "adaptive"   # "adaptive" or "flat"
+
 # ── Keybinds ──────────────────────────────────────────────────────────────────
 
 [keybinds]

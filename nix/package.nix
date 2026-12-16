@@ -15,6 +15,7 @@
   libxkbcommon,
   libx11,
   libxrandr,
+  libxi,
   libxext,
   libxcb,
   libev,
@@ -112,6 +113,7 @@ lib.warnIf cudaSupport
     libxkbcommon
     libx11
     libxrandr
+    libxi
     libxext
     libxcb
     libev

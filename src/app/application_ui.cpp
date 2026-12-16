@@ -634,6 +634,15 @@ void Application::initNotificationAndOsd() {
         m_osdOverlay.show(customOsdContent(icon, value, progress, inactive));
       }
   );
+  m_pointerSettings.sync(m_configService.config().pointer);
+  m_configService.addReloadCallback(
+      [this] {
+        if (m_configService.lastChange().pointer) {
+          m_pointerSettings.sync(m_configService.config().pointer);
+        }
+      },
+      "pointer"
+  );
   {
     m_idleGraceOverlay.initialize(m_displayConnection, &m_renderContext);
     m_idleManager.setIdleSampleCallback([this](auto now, auto idle) { m_pluginIdleWatches.sampleIdle(now, idle); });

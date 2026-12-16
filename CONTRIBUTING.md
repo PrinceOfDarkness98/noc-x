@@ -22,7 +22,7 @@ Direct project dependencies are listed below; transitive dependencies are owned 
 
 | Layer                      | Library                                                                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| X11                        | Xlib, XCB, XRandR, XFixes, XTest, XScreenSaver                                                                                                                      |
+| X11                        | Xlib, XCB, XRandR, XInput2, XFixes, XTest, XScreenSaver                                                                                                             |
 | Workspaces                 | bspwm IPC and bspc                                                                                                                                                  |
 | Lockscreen                 | i3lock                                                                                                                                                              |
 | Keyboard                   | `xkbcommon`                                                                                                                                                         |

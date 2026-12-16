@@ -6,7 +6,7 @@ Use [the quick start](README.md#build-from-source) for a system install. The com
 
 Use Meson 1.1 or newer, Ninja, pkg-config and a C++23 toolchain. The optional `just` recipes use Bash.
 
-The bspwm shell requires the pkg-config modules `x11`, `xrandr`, `xext`, `xcb`, `xcb-xfixes`, `xcb-xtest` and `xcb-screensaver`. The test suite uses the same X11 development libraries. Install `bspc` for window management and `i3lock` for X11 locking.
+The bspwm shell requires the pkg-config modules `x11`, `xrandr`, `xi`, `xext`, `xcb`, `xcb-xfixes`, `xcb-xtest` and `xcb-screensaver`. The test suite uses the same X11 development libraries. Install `bspc` for window management and `i3lock` for X11 locking.
 
 With tests enabled, Meson registers `x11_smoke` when Python 3, dbus-run-session, Xvfb, xvfb-run, xauth, bspwm, bspc, xdotool and xclip are available. Run `meson test -C build x11_smoke --print-errorlogs` with your build directory. The test uses a temporary home, private D-Bus session and virtual X display. Install xrandr, setxkbmap and i3lock to exercise Night Light, keyboard layout cycling and the lock handoff on the virtual display.
 
@@ -18,7 +18,7 @@ The package lists below target recent distribution releases. Check for WirePlumb
 
 ```sh
 sudo pacman -S git meson ninja pkgconf gcc just \
-  libx11 libxrandr libxext libxcb \
+  libx11 libxrandr libxi libxext libxcb \
   libev libconfig libepoxy pixman pcre2 uthash xcb-util xcb-util-image xcb-util-renderutil \
   libglvnd freetype2 fontconfig \
   cairo pango harfbuzz \
@@ -36,7 +36,7 @@ sudo pacman -S git meson ninja pkgconf gcc just \
 
 ```sh
 sudo dnf install git meson ninja-build pkgconf-pkg-config gcc-c++ just \
-  libX11-devel libXrandr-devel libXext-devel libxcb-devel \
+  libX11-devel libXrandr-devel libXi-devel libXext-devel libxcb-devel \
   libev-devel libconfig-devel libepoxy-devel pixman-devel pcre2-devel uthash-devel xcb-util-devel xcb-util-image-devel xcb-util-renderutil-devel \
   libEGL-devel mesa-libGLES-devel \
   freetype-devel fontconfig-devel \
@@ -55,7 +55,7 @@ sudo dnf install git meson ninja-build pkgconf-pkg-config gcc-c++ just \
 
 ```sh
 sudo zypper install git meson ninja pkg-config gcc-c++ just \
-  libX11-devel libXrandr-devel libXext-devel libxcb-devel \
+  libX11-devel libXrandr-devel libXi-devel libXext-devel libxcb-devel \
   libev-devel uthash-devel 'pkgconfig(libconfig) >= 1.7' 'pkgconfig(epoxy)' 'pkgconfig(pixman-1)' \
   'pkgconfig(libpcre2-8)' 'pkgconfig(x11-xcb)' 'pkgconfig(xcb-util)' 'pkgconfig(xcb-image)' 'pkgconfig(xcb-renderutil)' \
   Mesa-libEGL-devel Mesa-libGLESv2-devel \
@@ -75,7 +75,7 @@ sudo zypper install git meson ninja pkg-config gcc-c++ just \
 
 ```sh
 sudo apt install git meson ninja-build pkg-config g++ just \
-  libx11-dev libxrandr-dev libxext-dev libxcb1-dev libxcb-xfixes0-dev libxcb-xtest0-dev libxcb-screensaver0-dev \
+  libx11-dev libxrandr-dev libxi-dev libxext-dev libxcb1-dev libxcb-xfixes0-dev libxcb-xtest0-dev libxcb-screensaver0-dev \
   libev-dev libconfig-dev libepoxy-dev libpixman-1-dev libpcre2-dev uthash-dev libx11-xcb-dev \
   libxcb-composite0-dev libxcb-damage0-dev libxcb-glx0-dev libxcb-present-dev libxcb-randr0-dev \
   libxcb-render0-dev libxcb-shape0-dev libxcb-sync-dev libxcb-image0-dev libxcb-render-util0-dev libxcb-util-dev \
@@ -99,7 +99,7 @@ The compositor dependencies follow the [Void picom package](https://github.com/v
 
 ```sh
 sudo xbps-install base-devel meson ninja pkg-config git \
-  libX11-devel libXrandr-devel libXext-devel libxcb-devel libepoxy-devel \
+  libX11-devel libXrandr-devel libXi-devel libXext-devel libxcb-devel libepoxy-devel \
   libev-devel libconfig-devel pixman-devel pcre2-devel uthash xcb-util-devel xcb-util-image-devel xcb-util-renderutil-devel \
   MesaLib-devel libglvnd-devel cairo-devel \
   pango-devel fontconfig-devel freetype-devel \

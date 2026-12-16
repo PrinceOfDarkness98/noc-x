@@ -83,6 +83,7 @@
 #include "system/location_service.h"
 #include "system/lock_keys_poll_source.h"
 #include "system/lock_keys_service.h"
+#include "system/pointer_settings.h"
 #include "system/screen_time_service.h"
 #include "system/telemetry_service.h"
 #include "system/weather_poll_source.h"
@@ -307,6 +308,7 @@ private:
   std::unique_ptr<DebugService> m_debugService;
   IdleInhibitor m_idleInhibitor;
   IdleManager m_idleManager;
+  PointerSettingsManager m_pointerSettings;
   PluginIdleWatches m_pluginIdleWatches;
   IdleGraceOverlay m_idleGraceOverlay;
   std::uint64_t m_idleGraceOverlayGeneration = 0;

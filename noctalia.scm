@@ -118,6 +118,7 @@
            (specification->package "pcre2")
            (specification->package "uthash")
            libxext
+           libxi
            libxrandr
            wireplumber))
     (home-page "https://github.com/CodyWan1990/noc-x")

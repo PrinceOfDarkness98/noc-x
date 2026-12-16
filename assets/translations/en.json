@@ -1504,6 +1504,7 @@
         "osd": "OSD",
         "overview": "Overview",
         "pinned-apps": "Pinned Apps",
+        "pointer": "Pointer",
         "polkit": "Polkit",
         "power": "Power",
         "privacy": "Privacy",
@@ -1686,6 +1687,10 @@
           "none": "None",
           "official": "Official"
         }
+      },
+      "pointer-acceleration": {
+        "adaptive": "Adaptive",
+        "flat": "Flat"
       },
       "screen-position": {
         "bottom-center": "Bottom Center",
@@ -3118,6 +3123,20 @@
         "wallpaper-show-names": {
           "description": "Caption each thumbnail with its file name in the wallpaper picker.",
           "label": "Show File Names"
+        }
+      },
+      "pointer": {
+        "acceleration": {
+          "label": "Acceleration Profile",
+          "description": "Adaptive speeds the pointer up with faster movement; flat moves it by a constant factor of hand movement"
+        },
+        "manage": {
+          "label": "Manage Pointer Settings",
+          "description": "Set speed and acceleration on libinput mice and touchpads; turning this off keeps the last applied values until the X server restarts"
+        },
+        "speed": {
+          "label": "Pointer Speed",
+          "description": "libinput pointer speed from -1 (slowest) to 1 (fastest); 0 is the driver default"
         }
       },
       "power": {

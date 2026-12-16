@@ -373,6 +373,7 @@ location = "https://example.invalid/bad"
     c.system.monitor.networkPollSeconds = 7.0F;
     c.system.monitor.diskPollSeconds = 12.0F;
     c.nightlight = NightLightConfig{true, true, 6000, 3500}; // gap satisfied
+    c.pointer = PointerConfig{.manage = true, .speed = -0.5F, .acceleration = PointerAcceleration::Flat};
     c.location.autoLocate = true;
     c.location.address = "Berlin";
     c.location.customSchedule = true;
