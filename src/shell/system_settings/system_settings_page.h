@@ -51,6 +51,8 @@ namespace system_settings {
     virtual void resetAll() = 0;
     // Drops staged edits and re-reads current state on the next build().
     virtual void reloadFromDisk() = 0;
+    // The user switched to this page. Pages whose state another page can change re-read it here.
+    virtual void onActivated() {}
   };
 
 } // namespace system_settings

@@ -16,6 +16,7 @@
 #include "shell/system_settings/bspwm_page.h"
 #include "shell/system_settings/displays_page.h"
 #include "shell/system_settings/keybinds_page.h"
+#include "shell/system_settings/mouse_page.h"
 #include "shell/system_settings/system_settings_rows.h"
 #include "shell/system_settings/window_rules_page.h"
 #include "ui/builders.h"
@@ -89,13 +90,16 @@ void SystemSettingsWindow::initialize(
   });
   m_displaysPage = displays.get();
   m_pages.push_back(std::move(displays));
+  // Mouse edits bspwm's pointer settings through the same generated file as the bspwm page.
+  auto mouse = std::make_unique<system_settings::MousePage>(&clipboard);
   m_categories.push_back(
       Category{
           .titleKey = "system-settings.categories.input-output",
           .expanded = true,
-          .pages = {m_displaysPage},
+          .pages = {m_displaysPage, mouse.get()},
       }
   );
+  m_pages.push_back(std::move(mouse));
 
   // bspwm, window rules and keybinds write Noc-X generated files that bspwmrc and sxhkd load.
   auto bspwm = std::make_unique<system_settings::BspwmPage>(system_settings::BspwmPageContext{
@@ -663,6 +667,9 @@ std::unique_ptr<Node> SystemSettingsWindow::buildSidebar(float scale) {
               .radius = Style::scaledRadiusMd(scale),
               .onClick =
                   [this, page] {
+                    if (m_activePage != page) {
+                      page->onActivated();
+                    }
                     m_activePage = page;
                     m_searchQuery.clear();
                     clearArmedResets();
