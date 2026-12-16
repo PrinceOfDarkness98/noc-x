@@ -267,6 +267,52 @@ namespace settings::registry {
       );
       fade.visibleWhen = managed;
       entries.push_back(std::move(fade));
+      using OpenClose = ShellConfig::NxPicomOpenCloseAnimation;
+      auto openClose = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-open-close-animation.label"),
+          tr("settings.schema.appearance.nx-picom-open-close-animation.description"),
+          {"shell", "nx_picom", "open_close_animation"},
+          enumSelect(ShellConfig::kNxPicomOpenCloseAnimations, cfg.shell.nxPicom.openCloseAnimation),
+          "nx-picom compositor animation motion window open close slide fly scale zoom"
+      );
+      openClose.visibleWhen = managed;
+      entries.push_back(std::move(openClose));
+      auto direction = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-animation-direction.label"),
+          tr("settings.schema.appearance.nx-picom-animation-direction.description"),
+          {"shell", "nx_picom", "animation_direction"},
+          asSegmented(enumSelect(ShellConfig::kNxPicomAnimationDirections, cfg.shell.nxPicom.animationDirection)),
+          "nx-picom compositor animation motion window open close slide fly direction"
+      );
+      direction.visibleWhen = [](const Config& c) {
+        const auto style = c.shell.nxPicom.openCloseAnimation;
+        return c.shell.nxPicom.enabled && (style == OpenClose::Slide || style == OpenClose::Fly);
+      };
+      entries.push_back(std::move(direction));
+      auto duration = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-animation-duration.label"),
+          tr("settings.schema.appearance.nx-picom-animation-duration.description"),
+          {"shell", "nx_picom", "animation_duration_ms"},
+          sliderFor(
+              cfg.shell.nxPicom.animationDurationMs, noctalia::config::schema::kNxPicomAnimationDurationRange, true
+          ),
+          "nx-picom compositor animation motion window open close slide fly scale zoom duration"
+      );
+      duration.visibleWhen = [](const Config& c) {
+        return c.shell.nxPicom.enabled && c.shell.nxPicom.openCloseAnimation != OpenClose::Profile;
+      };
+      entries.push_back(std::move(duration));
+      auto moveResize = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-move-resize.label"),
+          tr("settings.schema.appearance.nx-picom-move-resize.description"),
+          {"shell", "nx_picom", "move_resize_duration_ms"},
+          sliderFor(
+              cfg.shell.nxPicom.moveResizeDurationMs, noctalia::config::schema::kNxPicomMoveResizeDurationRange, true
+          ),
+          "nx-picom compositor animation motion window move resize geometry"
+      );
+      moveResize.visibleWhen = managed;
+      entries.push_back(std::move(moveResize));
       auto blur = makeEntry(
           SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-blur.label"),
           tr("settings.schema.appearance.nx-picom-blur.description"), {"shell", "nx_picom", "blur_strength"},

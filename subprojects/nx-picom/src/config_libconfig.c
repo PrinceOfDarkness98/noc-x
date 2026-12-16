@@ -572,6 +572,80 @@ void generate_fading_config(struct options *opt) {
 	dynarr_extend_from(opt->all_scripts, scripts, number_of_scripts);
 }
 
+/// Compile the built-in preset `preset` with the given knobs, and install it into
+/// those of `triggers` that have no animation yet. The script is added to
+/// `opt->all_scripts` if any trigger takes it, and freed otherwise.
+static void install_cli_preset(struct options *opt, uint64_t triggers, const char *preset,
+                               double duration, const char *direction) {
+	for (uint64_t pending = triggers; pending != 0;) {
+		int trigger = next_bit(&pending);
+		if (opt->animations[trigger].script != NULL) {
+			triggers &= ~(1ULL << trigger);
+		}
+	}
+	if (triggers == 0) {
+		return;
+	}
+
+	scoped_charp duration_str = NULL;
+	scoped_charp str = NULL;
+	size_t len = 0;
+	dtostr(duration, &duration_str);
+	if (direction != NULL) {
+		asnprintf(&str, &len, "preset = \"%s\"; duration = %s; direction = \"%s\";",
+		          preset, duration_str, direction);
+	} else {
+		asnprintf(&str, &len, "preset = \"%s\"; duration = %s;", preset, duration_str);
+	}
+
+	struct win_script animation = {.is_cli_preset = true};
+	BUG_ON(!compile_win_script_from_string(&animation, str));
+	if (set_animation(opt->animations, triggers, animation, 0)) {
+		dynarr_push(opt->all_scripts, animation.script);
+	} else {
+		script_free(animation.script);
+	}
+}
+
+void generate_preset_animations(struct options *opt) {
+	static const char *const direction_names[] = {
+	    [ANIMATION_DIRECTION_UP] = "up",
+	    [ANIMATION_DIRECTION_DOWN] = "down",
+	    [ANIMATION_DIRECTION_LEFT] = "left",
+	    [ANIMATION_DIRECTION_RIGHT] = "right",
+	};
+	const uint64_t appear_triggers =
+	    (1ULL << ANIMATION_TRIGGER_OPEN) | (1ULL << ANIMATION_TRIGGER_SHOW);
+	const uint64_t disappear_triggers =
+	    (1ULL << ANIMATION_TRIGGER_CLOSE) | (1ULL << ANIMATION_TRIGGER_HIDE);
+	const double duration = opt->animation_duration / 1000.0;
+	const char *direction = direction_names[opt->animation_direction];
+
+	switch (opt->open_close_animation) {
+	case OPEN_CLOSE_ANIMATION_SLIDE:
+		install_cli_preset(opt, appear_triggers, "slide-in", duration, direction);
+		install_cli_preset(opt, disappear_triggers, "slide-out", duration, direction);
+		break;
+	case OPEN_CLOSE_ANIMATION_FLY:
+		install_cli_preset(opt, appear_triggers, "fly-in", duration, direction);
+		install_cli_preset(opt, disappear_triggers, "fly-out", duration, direction);
+		break;
+	case OPEN_CLOSE_ANIMATION_SCALE:
+		install_cli_preset(opt, appear_triggers, "appear", duration, NULL);
+		install_cli_preset(opt, disappear_triggers, "disappear", duration, NULL);
+		break;
+	case OPEN_CLOSE_ANIMATION_NONE:
+	case OPEN_CLOSE_ANIMATION_INVALID:
+		break;
+	}
+
+	if (opt->move_resize_duration > 0) {
+		install_cli_preset(
+		    opt, (1ULL << ANIMATION_TRIGGER_SIZE) | (1ULL << ANIMATION_TRIGGER_POSITION),
+		    "geometry-change", opt->move_resize_duration / 1000.0, NULL);
+	}
+}
+
 static enum window_unredir_option parse_unredir_option(config_setting_t *setting) {
 	if (config_setting_type(setting) == CONFIG_TYPE_BOOL) {
 		auto bval = config_setting_get_bool(setting);

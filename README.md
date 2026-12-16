@@ -81,7 +81,7 @@ Install `bspc` for workspace and window actions. Window screenshots include any 
 
 ### nx-picom
 
-Noc-X manages only the nx-picom process it starts. **Settings → Appearance → Motion** controls shell animations, built-in window fades and any move or resize animations configured in the nx-picom profile. **Window Fade Duration** sets the duration at 1× speed. Set it or **Blur Strength** to zero to use the corresponding profile setting. Changing these controls restarts the managed compositor. Exiting Noc-X stops it.
+Noc-X manages only the nx-picom process it starts. **Settings → Appearance → Motion** controls shell animations, built-in window fades, built-in open, close, move and resize animations, and any move or resize animations configured in the nx-picom profile. **Window Fade Duration** sets the duration at 1× speed. Set it, **Move and Resize Animation** or **Blur Strength** to zero, or **Window Open/Close Animation** to **Profile**, to use the corresponding profile setting. Changing these controls restarts the managed compositor. Exiting Noc-X stops it.
 
 **Settings → Appearance → Effects** sets shadow direction, X and Y offsets, and opacity for app windows and shell surfaces. Set opacity to zero to turn shadows off. Bars, panels, the dock and popups retain their own shadow toggles.
 

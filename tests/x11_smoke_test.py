@@ -99,6 +99,34 @@ def check_nx_picom(msg):
         msg("config-set", "shell.nx_picom.fade_duration_ms", "0")
         msg("config-set", "shell.animation.speed", "1.0")
         wait_for(lambda: effects_applied(b"1", None), "profile fade settings restored")
+        preset_flags = (b"--open-close-animation", b"--animation-direction", b"--animation-duration",
+                        b"--move-resize-duration")
+
+        def presets_applied(expected):
+            args = compositor_args()
+            options = dict(zip(args, args[1:]))
+            return bool(args) and {flag: options[flag] for flag in preset_flags if flag in args} == expected
+
+        assert presets_applied({}), compositor_args()
+        msg("config-set", "shell.nx_picom.open_close_animation", '"slide"')
+        msg("config-set", "shell.nx_picom.animation_direction", '"left"')
+        msg("config-set", "shell.nx_picom.animation_duration_ms", "200")
+        msg("config-set", "shell.nx_picom.move_resize_duration_ms", "300")
+        wait_for(lambda: presets_applied({b"--open-close-animation": b"slide", b"--animation-direction": b"left",
+                                          b"--animation-duration": b"200", b"--move-resize-duration": b"300"}),
+                 "window presets applied")
+        msg("config-set", "shell.nx_picom.open_close_animation", '"scale"')
+        wait_for(lambda: presets_applied({b"--open-close-animation": b"scale", b"--animation-duration": b"200",
+                                          b"--move-resize-duration": b"300"}), "scale preset without direction")
+        msg("config-set", "shell.animation.enabled", "false")
+        wait_for(lambda: presets_applied({}) and effects_applied(b"0", None), "presets off with shell animations")
+        msg("config-set", "shell.animation.enabled", "true")
+        msg("config-set", "shell.nx_picom.open_close_animation", '"profile"')
+        msg("config-set", "shell.nx_picom.animation_direction", '"up"')
+        msg("config-set", "shell.nx_picom.animation_duration_ms", "160")
+        msg("config-set", "shell.nx_picom.move_resize_duration_ms", "0")
+        wait_for(lambda: presets_applied({}) and effects_applied(b"1", None), "profile animations restored")
+        assert profile.read_bytes() == original
         shadow = connection.intern_atom("_NX_PICOM_SHADOW_REGION")
 
         def bar_shadow():

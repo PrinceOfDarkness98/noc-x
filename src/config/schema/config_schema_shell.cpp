@@ -45,6 +45,21 @@ namespace noctalia::config::schema {
           field(&ShellConfig::NxPicomConfig::enabled, "enabled"),
           field(&ShellConfig::NxPicomConfig::fadeDurationMs, "fade_duration_ms", kNxPicomFadeDurationRange),
           field(&ShellConfig::NxPicomConfig::blurStrength, "blur_strength", kNxPicomBlurStrengthRange),
+          enumField(
+              &ShellConfig::NxPicomConfig::openCloseAnimation, "open_close_animation",
+              ShellConfig::kNxPicomOpenCloseAnimations
+          ),
+          enumField(
+              &ShellConfig::NxPicomConfig::animationDirection, "animation_direction",
+              ShellConfig::kNxPicomAnimationDirections
+          ),
+          field(
+              &ShellConfig::NxPicomConfig::animationDurationMs, "animation_duration_ms", kNxPicomAnimationDurationRange
+          ),
+          field(
+              &ShellConfig::NxPicomConfig::moveResizeDurationMs, "move_resize_duration_ms",
+              kNxPicomMoveResizeDurationRange
+          ),
       };
       return s;
     }

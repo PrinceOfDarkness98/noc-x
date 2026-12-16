@@ -60,6 +60,10 @@ speed   = 1.0                       # 0.5 = 2× slower, 2.0 = 2× faster
 [shell.nx_picom]
 enabled = true                      # start nx-picom if this X11 screen has no compositor
 fade_duration_ms = 0                # 1–500 ms at 1× speed, 0 uses the profile. Follows [shell.animation].
+open_close_animation = "profile"    # profile, slide, fly, scale. Profile animations win. Follows [shell.animation].
+animation_direction = "up"          # up, down, left, right, for slide and fly
+animation_duration_ms = 160         # 20–500 ms at 1× speed, for slide, fly and scale
+move_resize_duration_ms = 0         # 10–500 ms at 1× speed, 0 uses the profile. Profile animations win.
 blur_strength = 0                   # 1–20 for dual Kawase blur, 0 uses the profile
 
 [shell.shadow]
