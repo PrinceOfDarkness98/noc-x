@@ -649,6 +649,7 @@ _noc_x_sources = files(
   'src/shell/system_settings/system_settings_helper.cpp',
   'src/shell/system_settings/system_settings_rows.cpp',
   'src/shell/system_settings/system_settings_window.cpp',
+  'src/shell/system_settings/tiling_page.cpp',
   'src/shell/system_settings/window_rules_page.cpp',
   'src/shell/test/test_panel.cpp',
   'src/shell/tray/tray_drawer_panel.cpp',

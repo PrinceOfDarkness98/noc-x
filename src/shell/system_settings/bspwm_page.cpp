@@ -17,7 +17,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstdint>
 #include <ranges>
 #include <regex>
@@ -29,7 +28,7 @@ namespace system_settings {
 
     constexpr std::string_view kTemplateId = "bspwm";
 
-    enum class Kind : std::uint8_t { Pixels, Ratio, Toggle, Choice, Color };
+    enum class Kind : std::uint8_t { Pixels, Toggle, Color };
 
     struct SettingSpec {
       std::string_view key;
@@ -37,8 +36,6 @@ namespace system_settings {
       Kind kind;
       int minValue = 0;
       int maxValue = 0;
-      // Space-separated bspwm values, in menu order.
-      std::string_view choices;
       bool advanced = false;
     };
 
@@ -49,31 +46,14 @@ namespace system_settings {
         SettingSpec{.key = "bottom_padding", .section = "padding", .kind = Kind::Pixels, .maxValue = 500},
         SettingSpec{.key = "left_padding", .section = "padding", .kind = Kind::Pixels, .maxValue = 500},
         SettingSpec{.key = "border_width", .section = "borders", .kind = Kind::Pixels, .maxValue = 50},
-        SettingSpec{.key = "borderless_monocle", .section = "borders", .kind = Kind::Toggle},
         SettingSpec{.key = "borderless_singleton", .section = "borders", .kind = Kind::Toggle},
         SettingSpec{.key = "normal_border_color", .section = "colors", .kind = Kind::Color},
         SettingSpec{.key = "active_border_color", .section = "colors", .kind = Kind::Color},
         SettingSpec{.key = "focused_border_color", .section = "colors", .kind = Kind::Color},
         SettingSpec{.key = "presel_feedback_color", .section = "colors", .kind = Kind::Color},
-        SettingSpec{.key = "split_ratio", .section = "splits", .kind = Kind::Ratio, .minValue = 5, .maxValue = 95},
-        SettingSpec{
-            .key = "automatic_scheme",
-            .section = "splits",
-            .kind = Kind::Choice,
-            .choices = "longest_side alternate spiral",
-        },
-        SettingSpec{
-            .key = "initial_polarity",
-            .section = "splits",
-            .kind = Kind::Choice,
-            .choices = "first_child second_child",
-            .advanced = true,
-        },
-        SettingSpec{.key = "single_monocle", .section = "monocle", .kind = Kind::Toggle},
-        SettingSpec{.key = "gapless_monocle", .section = "monocle", .kind = Kind::Toggle},
     };
 
-    constexpr std::array<std::string_view, 6> kSections = {"gaps", "padding", "borders", "colors", "splits", "monocle"};
+    constexpr std::array<std::string_view, 4> kSections = {"gaps", "padding", "borders", "colors"};
 
     const SettingSpec* findSpec(std::string_view key) {
       const auto* const it = std::ranges::find(kSpecs, key, &SettingSpec::key);
@@ -190,15 +170,8 @@ namespace system_settings {
     switch (spec->kind) {
     case Kind::Toggle:
       return m_bspwm.buildToggle(key, scale, enabled);
-    case Kind::Choice:
-      return m_bspwm.buildChoice(key, splitChoices(spec->choices), "system-settings.bspwm.values.", scale, enabled);
-    case Kind::Pixels:
-    case Kind::Ratio: {
-      const bool ratio = spec->kind == Kind::Ratio;
-      int current = 0;
-      if (value.is_number()) {
-        current = ratio ? static_cast<int>(std::lround(value.get<double>() * 100.0)) : value.get<int>();
-      }
+    case Kind::Pixels: {
+      const int current = value.is_number() ? value.get<int>() : 0;
       return ui::stepper({
           .minValue = spec->minValue,
           .maxValue = spec->maxValue,
@@ -206,14 +179,8 @@ namespace system_settings {
           .value = std::clamp(current, spec->minValue, spec->maxValue),
           .enabled = enabled && !value.is_null(),
           .scale = scale,
-          .valueSuffix = ratio ? "%" : " px",
-          .onValueCommitted = [this, name, ratio](int committed) {
-            if (ratio) {
-              m_bspwm.stage(name, static_cast<double>(committed) / 100.0);
-            } else {
-              m_bspwm.stage(name, committed);
-            }
-          },
+          .valueSuffix = " px",
+          .onValueCommitted = [this, name](int committed) { m_bspwm.stage(name, committed); },
       });
     }
     case Kind::Color:

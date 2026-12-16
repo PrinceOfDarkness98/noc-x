@@ -22,7 +22,8 @@ namespace system_settings {
     ClipboardService* clipboard = nullptr;
   };
 
-  // bspwm window layout settings; the pointer settings are on the Mouse page. Apply writes them to the Noc-X
+  // bspwm gaps, padding, borders and colours; pointer settings are on the Mouse page and split and monocle
+  // settings on the Tiling page. Apply writes them to the Noc-X
   // generated file that bspwmrc sources and sets each changed value live with `bspc config`.
   class BspwmPage final : public Page {
   public:

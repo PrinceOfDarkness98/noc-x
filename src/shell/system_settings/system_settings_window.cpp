@@ -18,6 +18,7 @@
 #include "shell/system_settings/keybinds_page.h"
 #include "shell/system_settings/mouse_page.h"
 #include "shell/system_settings/system_settings_rows.h"
+#include "shell/system_settings/tiling_page.h"
 #include "shell/system_settings/window_rules_page.h"
 #include "ui/builders.h"
 #include "ui/controls/box.h"
@@ -107,16 +108,23 @@ void SystemSettingsWindow::initialize(
       .platform = m_platform,
       .clipboard = &clipboard,
   });
+  auto tiling = std::make_unique<system_settings::TilingPage>(system_settings::TilingPageContext{
+      .config = m_config,
+      .plugins = m_plugins,
+      .clipboard = &clipboard,
+  });
+  m_tilingPage = tiling.get();
   auto rules = std::make_unique<system_settings::WindowRulesPage>();
   auto keybinds = std::make_unique<system_settings::KeybindsPage>();
   m_categories.push_back(
       Category{
           .titleKey = "system-settings.categories.window-manager",
           .expanded = true,
-          .pages = {bspwm.get(), rules.get(), keybinds.get()},
+          .pages = {bspwm.get(), m_tilingPage, rules.get(), keybinds.get()},
       }
   );
   m_pages.push_back(std::move(bspwm));
+  m_pages.push_back(std::move(tiling));
   m_pages.push_back(std::move(rules));
   m_pages.push_back(std::move(keybinds));
   m_activePage = m_displaysPage;
@@ -241,6 +249,12 @@ void SystemSettingsWindow::toggle() {
     close();
   } else {
     open();
+  }
+}
+
+void SystemSettingsWindow::cycleLayout(bool forward) {
+  if (m_tilingPage != nullptr) {
+    m_tilingPage->cycleLayout(forward);
   }
 }
 
