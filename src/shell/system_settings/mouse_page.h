@@ -43,7 +43,7 @@ namespace system_settings {
     void buildDragRow(Flex& body, const PageFilter& filter, float scale, std::string_view armedResetKey);
 
     BspwmSettings m_bspwm;
-    std::unordered_set<std::string> m_expandedGroups = {"drag", "focus"};
+    std::unordered_set<std::string> m_expandedGroups = {"mouse-drag", "mouse-focus"};
   };
 
 } // namespace system_settings
