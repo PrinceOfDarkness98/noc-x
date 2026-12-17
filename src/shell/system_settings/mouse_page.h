@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shell/system_settings/bspwm_settings.h"
+#include "shell/system_settings/system_settings_config_rows.h"
 #include "shell/system_settings/system_settings_page.h"
 
 #include <memory>
@@ -10,15 +11,23 @@
 #include <vector>
 
 class ClipboardService;
+class CompositorPlatform;
+class ConfigService;
 class Flex;
 
 namespace system_settings {
 
-  // bspwm pointer settings. They share the bspwm page's generated file, so Apply, Reset and the restart notice
-  // behave as there.
+  struct MousePageContext {
+    ClipboardService* clipboard = nullptr;
+    ConfigService* config = nullptr;
+    CompositorPlatform* platform = nullptr;
+  };
+
+  // The main config's [pointer] rows, which apply immediately, then bspwm pointer settings. The bspwm rows
+  // share the bspwm page's generated file, so Apply, Reset and the restart notice behave as there.
   class MousePage final : public Page {
   public:
-    explicit MousePage(ClipboardService* clipboard);
+    explicit MousePage(MousePageContext context);
 
     MousePage(const MousePage&) = delete;
     MousePage& operator=(const MousePage&) = delete;
@@ -41,9 +50,16 @@ namespace system_settings {
 
   private:
     void buildDragRow(Flex& body, const PageFilter& filter, float scale, std::string_view armedResetKey);
+    // Rows for the main config's [pointer] entries.
+    void buildPointerRows(
+        Flex& body, const PageFilter& filter, float scale, std::string_view armedResetKey,
+        const PageCallbacks& callbacks
+    );
 
+    MousePageContext m_context;
+    ConfigRows m_configRows;
     BspwmSettings m_bspwm;
-    std::unordered_set<std::string> m_expandedGroups = {"drag", "focus"};
+    std::unordered_set<std::string> m_expandedGroups = {"pointer", "drag", "focus"};
   };
 
 } // namespace system_settings

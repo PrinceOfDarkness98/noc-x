@@ -5759,7 +5759,8 @@
       "keywords": "mouse pointer cursor click drag button modifier focus",
       "sections": {
         "drag": "Move & resize",
-        "focus": "Focus"
+        "focus": "Focus",
+        "pointer": "Pointer"
       },
       "settings": {
         "click_to_focus": {

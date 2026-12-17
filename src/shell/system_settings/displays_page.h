@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/timer_manager.h"
+#include "shell/system_settings/system_settings_config_rows.h"
 #include "shell/system_settings/system_settings_page.h"
 
 #include <chrono>
@@ -23,10 +24,6 @@ class Node;
 namespace scripting {
   class PluginManager;
 } // namespace scripting
-
-namespace settings {
-  struct SettingEntry;
-} // namespace settings
 
 namespace system_settings {
 
@@ -131,13 +128,6 @@ namespace system_settings {
     void buildOutputRows(Flex& body, const PageFilter& filter, std::string_view armedResetKey, float scale);
     void buildScalingRows(Flex& body, const PageFilter& filter, float scale);
     void buildProfileRows(Flex& body, float scale);
-    // Rows for existing config entries (night light, scheduled brightness, screen blanking), bound to the
-    // same config keys as the main Settings window.
-    void buildConfigRows(
-        Flex& body, const std::vector<const settings::SettingEntry*>& entries, const PageFilter& filter,
-        std::string_view armedResetKey, float scale
-    );
-    [[nodiscard]] std::unique_ptr<Node> buildConfigControl(const settings::SettingEntry& entry, float scale);
 
     DisplaysPageContext m_context;
     PageCallbacks m_callbacks;
@@ -147,7 +137,8 @@ namespace system_settings {
     std::vector<RandrOutput> m_staged;
     std::vector<DisplayProfileInfo> m_profiles;
     std::optional<std::int32_t> m_dpi;
-    std::vector<std::vector<std::string>> m_configPaths;
+    // Existing config entries (night light, scheduled brightness, screen blanking).
+    ConfigRows m_configRows;
     std::string m_selected;
     std::string m_message;
     bool m_messageIsError = false;

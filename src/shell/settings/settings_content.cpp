@@ -23,6 +23,7 @@
 #include "ui/style.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -1259,7 +1260,14 @@ namespace settings {
         if (ctx.config.shell.settingsExpandAllGroups) {
           pageIt->second.insert(pageGroupKeys.begin(), pageGroupKeys.end());
         } else {
+          // The first group opens, plus any group listed here.
+          static constexpr std::array<std::string_view, 1> kExpandedByDefault = {"motion"};
           pageIt->second.insert(pageGroupKeys.front());
+          for (const auto& group : pageGroupKeys) {
+            if (std::ranges::contains(kExpandedByDefault, group)) {
+              pageIt->second.insert(group);
+            }
+          }
         }
       }
       expandedGroups = &pageIt->second;

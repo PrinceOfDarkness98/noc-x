@@ -1,7 +1,11 @@
 #include "shell/system_settings/mouse_page.h"
 
+#include "compositors/compositor_platform.h"
+#include "config/config_service.h"
+#include "config/config_types.h"
 #include "i18n/i18n.h"
 #include "render/scene/node.h"
+#include "shell/settings/settings_registry.h"
 #include "shell/system_settings/system_settings_rows.h"
 #include "ui/builders.h"
 #include "ui/controls/flex.h"
@@ -13,6 +17,7 @@
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
 namespace system_settings {
 
@@ -73,8 +78,8 @@ namespace system_settings {
 
   } // namespace
 
-  MousePage::MousePage(ClipboardService* clipboard)
-      : m_bspwm(clipboard, [](std::string_view key) {
+  MousePage::MousePage(MousePageContext context)
+      : m_context(context), m_configRows(context.config), m_bspwm(context.clipboard, [](std::string_view key) {
           if (std::ranges::contains(kDragKeys, key)) {
             return i18n::tr("system-settings.mouse.drag.label");
           }
@@ -101,10 +106,14 @@ namespace system_settings {
         paths.push_back(std::string(kBspwmKeyPrefix) + std::string(spec.key));
       }
     }
+    m_configRows.appendResettableKeyPaths(paths);
     return paths;
   }
 
   void MousePage::resetKeyPath(std::string_view keyPath) {
+    if (m_configRows.resetKeyPath(keyPath)) {
+      return;
+    }
     if (keyPath == kDragKeyPath) {
       m_bspwm.resetKeys(dragKeys());
       return;
@@ -124,6 +133,7 @@ namespace system_settings {
       keys.emplace_back(spec.key);
     }
     m_bspwm.resetAll(keys);
+    m_configRows.resetAll();
   }
 
   void MousePage::reloadFromDisk() { m_bspwm.reloadFromDisk(); }
@@ -172,6 +182,33 @@ namespace system_settings {
     );
   }
 
+  void MousePage::buildPointerRows(
+      Flex& body, const PageFilter& filter, float scale, std::string_view armedResetKey, const PageCallbacks& callbacks
+  ) {
+    m_configRows.clear();
+    if (m_context.config == nullptr) {
+      return;
+    }
+    const Config& cfg = m_context.config->config();
+    settings::RegistryEnvironment env;
+    env.gammaControlAvailable = m_context.platform != nullptr && m_context.platform->hasGammaControl();
+    // Keeps the rows that main Settings hides while System Settings is enabled.
+    env.systemSettingsWindow = true;
+    const auto registry = settings::buildSettingsRegistry(cfg, env);
+    std::vector<const settings::SettingEntry*> entries;
+    for (const auto& entry : registry) {
+      if (entry.path.empty() || entry.path.front() != "pointer") {
+        continue;
+      }
+      if (entry.visibleWhen && !entry.visibleWhen(cfg)) {
+        continue;
+      }
+      entries.push_back(&entry);
+      m_configRows.track(entry);
+    }
+    m_configRows.build(body, entries, filter, armedResetKey, scale, callbacks);
+  }
+
   std::unique_ptr<Node> MousePage::build(
       float scale, const PageFilter& filter, std::string_view armedResetKey, const PageCallbacks& callbacks
   ) {
@@ -188,8 +225,17 @@ namespace system_settings {
     SectionBuilder sections(*root, m_expandedGroups, scale, !searching, callbacks.jumpRow);
     const std::size_t headingRows = root->children().size();
 
-    if (!m_bspwm.buildStatus(*root, scale, searching)) {
-      if (searching) {
+    // The bspwm notices go above every section, so the pointer rows are added to the root after them.
+    auto pointer = ui::column({.align = FlexAlign::Stretch, .gap = Style::spaceSm * scale});
+    buildPointerRows(*pointer, filter, scale, armedResetKey, callbacks);
+    const bool loaded = m_bspwm.buildStatus(*root, scale, searching);
+    if (!pointer->children().empty()) {
+      auto* body = sections.begin(i18n::tr("system-settings.mouse.sections.pointer"), "mouse-pointer");
+      body->addChild(std::move(pointer));
+    }
+
+    if (!loaded) {
+      if (searching && root->children().size() == headingRows) {
         return nullptr;
       }
       return root;

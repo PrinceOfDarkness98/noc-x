@@ -56,12 +56,21 @@ namespace settings::registry {
     ));
     {
       constexpr std::string_view kPointerTags = "mouse pointer speed sensitivity acceleration libinput";
-      const SettingVisibility pointerManaged = [](const Config& c) { return c.pointer.manage; };
-      entries.push_back(makeEntry(
+      // System Settings → Mouse hosts these rows while that window is enabled, so main Settings hides them.
+      const bool systemSettingsWindow = env.systemSettingsWindow;
+      const SettingVisibility pointerShown = [systemSettingsWindow](const Config& c) {
+        return systemSettingsWindow || !c.systemSettings.enabled;
+      };
+      const SettingVisibility pointerManaged = [pointerShown](const Config& c) {
+        return pointerShown(c) && c.pointer.manage;
+      };
+      auto manage = makeEntry(
           SettingsSection::System, "pointer", tr("settings.schema.pointer.manage.label"),
           tr("settings.schema.pointer.manage.description"), {"pointer", "manage"}, ToggleSetting{cfg.pointer.manage},
           std::string(kPointerTags)
-      ));
+      );
+      manage.visibleWhen = pointerShown;
+      entries.push_back(std::move(manage));
       auto speed = makeEntry(
           SettingsSection::System, "pointer", tr("settings.schema.pointer.speed.label"),
           tr("settings.schema.pointer.speed.description"), {"pointer", "speed"},

@@ -12,6 +12,7 @@
 #include "scripting/plugin_registry.h"
 #include "scripting/plugin_source_paths.h"
 #include "shell/settings/settings_registry.h"
+#include "shell/system_settings/system_settings_config_rows.h"
 #include "shell/system_settings/system_settings_rows.h"
 #include "system/process.h"
 #include "ui/builders.h"
@@ -21,8 +22,6 @@
 #include "ui/controls/input.h"
 #include "ui/controls/label.h"
 #include "ui/controls/select.h"
-#include "ui/controls/slider.h"
-#include "ui/controls/stepper.h"
 #include "ui/controls/toggle.h"
 #include "ui/palette.h"
 #include "ui/style.h"
@@ -34,7 +33,6 @@
 #include <cmath>
 #include <filesystem>
 #include <format>
-#include <iterator>
 #include <limits>
 #include <linux/input-event-codes.h>
 #include <nlohmann/json.hpp>
@@ -42,7 +40,6 @@
 #include <system_error>
 #include <tuple>
 #include <utility>
-#include <variant>
 
 namespace system_settings {
 
@@ -63,7 +60,6 @@ namespace system_settings {
     constexpr std::array<double, 7> kScales = {0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0};
     constexpr std::array<std::int32_t, 6> kDpiValues = {96, 108, 120, 144, 168, 192};
     constexpr std::string_view kOutputKeyPrefix = "output:";
-    constexpr std::string_view kConfigKeyPrefix = "config:";
 
     std::optional<std::pair<std::int32_t, std::int32_t>> modeSize(std::string_view mode) {
       const auto separator = mode.find('x');
@@ -101,17 +97,6 @@ namespace system_settings {
 
     std::string rotationLabel(std::string_view rotation) {
       return i18n::tr("system-settings.displays.rotation." + std::string(rotation));
-    }
-
-    std::string joinPath(const std::vector<std::string>& path) {
-      std::string joined;
-      for (const auto& part : path) {
-        if (!joined.empty()) {
-          joined += '.';
-        }
-        joined += part;
-      }
-      return joined;
     }
 
     std::vector<RandrOutput> parseOutputs(const nlohmann::json& outputs) {
@@ -178,16 +163,6 @@ namespace system_settings {
                                                                  "revert",         "save-profile", "rename-profile",
                                                                  "delete-profile", "set-dpi"};
       return action < kNames.size() ? kNames[action] : std::string_view{};
-    }
-
-    void commitOverrides(
-        ConfigService* config, std::vector<std::pair<std::vector<std::string>, ConfigOverrideValue>> overrides
-    ) {
-      DeferredCall::callLater([config, overrides = std::move(overrides)] {
-        if (config != nullptr && !config->setOverrides(overrides)) {
-          kLog.warn("system settings: could not write {} setting(s)", overrides.size());
-        }
-      });
     }
 
     bool isBlankingPath(const std::vector<std::string>& path) {
@@ -334,7 +309,7 @@ namespace system_settings {
 
   } // namespace display_layout
 
-  DisplaysPage::DisplaysPage(DisplaysPageContext context) : m_context(context) {}
+  DisplaysPage::DisplaysPage(DisplaysPageContext context) : m_context(context), m_configRows(context.config) {}
 
   DisplaysPage::~DisplaysPage() {
     *m_alive = false;
@@ -571,13 +546,7 @@ namespace system_settings {
         paths.push_back(std::string(kOutputKeyPrefix) + output.name);
       }
     }
-    if (m_context.config != nullptr) {
-      for (const auto& path : m_configPaths) {
-        if (m_context.config->hasOverride(path)) {
-          paths.push_back(std::string(kConfigKeyPrefix) + joinPath(path));
-        }
-      }
-    }
+    m_configRows.appendResettableKeyPaths(paths);
     return paths;
   }
 
@@ -591,36 +560,14 @@ namespace system_settings {
       }
       return;
     }
-    if (keyPath.starts_with(kConfigKeyPrefix) && m_context.config != nullptr) {
-      const auto joined = keyPath.substr(kConfigKeyPrefix.size());
-      for (const auto& path : m_configPaths) {
-        if (joinPath(path) == joined) {
-          DeferredCall::callLater([config = m_context.config, path] { (void)config->clearOverride(path); });
-          return;
-        }
-      }
-    }
+    (void)m_configRows.resetKeyPath(keyPath);
   }
 
   void DisplaysPage::resetAll() {
     m_staged = m_outputs;
     m_message.clear();
     m_messageIsError = false;
-    if (m_context.config == nullptr) {
-      return;
-    }
-    std::vector<std::vector<std::string>> overridden;
-    for (const auto& path : m_configPaths) {
-      if (m_context.config->hasOverride(path)) {
-        overridden.push_back(path);
-      }
-    }
-    if (!overridden.empty()) {
-      DeferredCall::callLater([config = m_context.config, overridden = std::move(overridden)] {
-        bool changed = false;
-        (void)config->clearOverrides(overridden, &changed);
-      });
-    }
+    m_configRows.resetAll();
   }
 
   void DisplaysPage::reloadFromDisk() {
@@ -1269,110 +1216,6 @@ namespace system_settings {
     );
   }
 
-  std::unique_ptr<Node> DisplaysPage::buildConfigControl(const settings::SettingEntry& entry, float scale) {
-    auto* config = m_context.config;
-    const auto path = entry.path;
-    if (const auto* toggle = std::get_if<settings::ToggleSetting>(&entry.control)) {
-      return makeToggle(
-          toggle->checked, scale,
-          [config, path](bool value) { commitOverrides(config, {{path, ConfigOverrideValue{value}}}); }, toggle->enabled
-      );
-    }
-    if (const auto* stepper = std::get_if<settings::StepperSetting>(&entry.control)) {
-      return ui::stepper({
-          .minValue = stepper->minValue,
-          .maxValue = stepper->maxValue,
-          .step = stepper->step,
-          .value = stepper->value,
-          .scale = scale,
-          .valueSuffix = stepper->valueSuffix,
-          .onValueCommitted = [config, path](int value) {
-            commitOverrides(config, {{path, ConfigOverrideValue{static_cast<std::int64_t>(value)}}});
-          },
-      });
-    }
-    if (const auto* slider = std::get_if<settings::SliderSetting>(&entry.control)) {
-      const auto format = [integer = slider->integerValue, suffix = slider->valueSuffix](double value) {
-        return (integer ? std::format("{:.0f}", value) : std::format("{:.2f}", value)) + suffix;
-      };
-      auto row = ui::row({.align = FlexAlign::Center, .gap = Style::spaceSm * scale});
-      Slider* sliderPtr = nullptr;
-      Label* valuePtr = nullptr;
-      row->addChild(
-          ui::slider({
-              .out = &sliderPtr,
-              .minValue = slider->minValue,
-              .maxValue = slider->maxValue,
-              .step = slider->step,
-              .value = slider->value,
-              .trackHeight = Style::sliderTrackHeight * scale,
-              .thumbSize = Style::sliderThumbSize * scale,
-              .controlHeight = Style::controlHeight * scale,
-              .width = Style::sliderDefaultWidth * scale,
-          })
-      );
-      row->addChild(
-          ui::label({
-              .out = &valuePtr,
-              .text = format(slider->value),
-              .fontSize = Style::fontSizeCaption * scale,
-              .color = colorSpecFromRole(ColorRole::OnSurfaceVariant),
-              .minWidth = 52.0F * scale,
-              .textAlign = TextAlign::End,
-          })
-      );
-      sliderPtr->setOnValueChanged([valuePtr, format](double value) { valuePtr->setText(format(value)); });
-      sliderPtr->setOnDragEnd([sliderPtr, config, path, integer = slider->integerValue, linked = slider->linkedCommit] {
-        const double value = sliderPtr->value();
-        std::vector<std::pair<std::vector<std::string>, ConfigOverrideValue>> overrides;
-        if (integer) {
-          overrides.emplace_back(path, static_cast<std::int64_t>(std::lround(value)));
-        } else {
-          overrides.emplace_back(path, value);
-        }
-        if (linked) {
-          auto extra = linked(value);
-          overrides.insert(
-              overrides.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end())
-          );
-        }
-        commitOverrides(config, std::move(overrides));
-      });
-      return row;
-    }
-    return nullptr;
-  }
-
-  void DisplaysPage::buildConfigRows(
-      Flex& body, const std::vector<const settings::SettingEntry*>& entries, const PageFilter& filter,
-      std::string_view armedResetKey, float scale
-  ) {
-    for (const auto* entry : entries) {
-      const bool overridden = m_context.config != nullptr && m_context.config->hasOverride(entry->path);
-      if ((entry->advanced && !filter.showAdvanced) || (filter.showOverriddenOnly && !overridden)) {
-        continue;
-      }
-      if (!matchesQuery(filter.searchQuery, {entry->title, entry->subtitle, entry->searchText})) {
-        continue;
-      }
-      auto control = buildConfigControl(*entry, scale);
-      if (control == nullptr) {
-        continue;
-      }
-      addSettingRow(
-          body,
-          RowSpec{
-              .title = entry->title,
-              .subtitle = entry->subtitle,
-              .advanced = entry->advanced,
-              .overridden = overridden,
-              .keyPath = std::string(kConfigKeyPrefix) + joinPath(entry->path),
-          },
-          std::move(control), scale, armedResetKey, m_callbacks
-      );
-    }
-  }
-
   std::unique_ptr<Node> DisplaysPage::build(
       float scale, const PageFilter& filter, std::string_view armedResetKey, const PageCallbacks& callbacks
   ) {
@@ -1502,7 +1345,7 @@ namespace system_settings {
       const auto registry = settings::buildSettingsRegistry(cfg, env);
       std::vector<const settings::SettingEntry*> nightLight;
       std::vector<const settings::SettingEntry*> blanking;
-      m_configPaths.clear();
+      m_configRows.clear();
       for (const auto& entry : registry) {
         if (entry.visibleWhen && !entry.visibleWhen(cfg)) {
           continue;
@@ -1514,14 +1357,14 @@ namespace system_settings {
         } else {
           continue;
         }
-        m_configPaths.push_back(entry.path);
+        m_configRows.track(entry);
       }
       for (const auto& [entries, titleKey, key] : {
                std::tuple{&nightLight, "system-settings.displays.sections.night-light", "night-light"},
                std::tuple{&blanking, "system-settings.displays.sections.blanking", "blanking"},
            }) {
         auto staging = ui::column({.align = FlexAlign::Stretch, .gap = Style::spaceSm * scale});
-        buildConfigRows(*staging, *entries, filter, armedResetKey, scale);
+        m_configRows.build(*staging, *entries, filter, armedResetKey, scale, m_callbacks);
         if (!staging->children().empty()) {
           auto* body = sections.begin(i18n::tr(titleKey), key);
           body->addChild(std::move(staging));

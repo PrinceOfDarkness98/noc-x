@@ -91,8 +91,13 @@ void SystemSettingsWindow::initialize(
   });
   m_displaysPage = displays.get();
   m_pages.push_back(std::move(displays));
-  // Mouse edits bspwm's pointer settings through the same generated file as the bspwm page.
-  auto mouse = std::make_unique<system_settings::MousePage>(&clipboard);
+  // Mouse edits the [pointer] config and bspwm's pointer settings, the latter through the same generated file as
+  // the bspwm page.
+  auto mouse = std::make_unique<system_settings::MousePage>(system_settings::MousePageContext{
+      .clipboard = &clipboard,
+      .config = m_config,
+      .platform = m_platform,
+  });
   m_categories.push_back(
       Category{
           .titleKey = "system-settings.categories.input-output",

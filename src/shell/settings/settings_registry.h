@@ -329,6 +329,8 @@ namespace settings {
     std::vector<SelectOption> fontFamilies;
     std::string shellAvatarPath;
     std::vector<std::string> keyboardLayoutNames;
+    // Built for the System Settings window: rows it hosts stay visible while it is enabled.
+    bool systemSettingsWindow = false;
   };
 
   const BarConfig* findBar(const Config& cfg, std::string_view name);

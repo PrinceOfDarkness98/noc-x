@@ -647,6 +647,7 @@ _noc_x_sources = files(
   'src/shell/system_settings/displays_page.cpp',
   'src/shell/system_settings/keybinds_page.cpp',
   'src/shell/system_settings/mouse_page.cpp',
+  'src/shell/system_settings/system_settings_config_rows.cpp',
   'src/shell/system_settings/system_settings_helper.cpp',
   'src/shell/system_settings/system_settings_rows.cpp',
   'src/shell/system_settings/system_settings_window.cpp',
