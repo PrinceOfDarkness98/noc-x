@@ -32,9 +32,9 @@ DP-2 connected (normal left inverted right x axis y axis)
     def test_round_trip(self):
         self.assertEqual(layout_args(self.outputs, self.outputs), [
             '--output', 'DisplayPort-0', '--mode', '3440x1440', '--rate', '165.00',
-            '--pos', '0x0', '--rotate', 'normal', '--scale', '1x1', '--primary',
+            '--pos', '0x0', '--rotate', 'normal', '--primary',
             '--output', 'DP-1', '--mode', '1920x1080', '--rate', '60.00',
-            '--pos', '3440x0', '--rotate', 'left', '--scale', '1x1', '--output', 'DP-2', '--off'])
+            '--pos', '3440x0', '--rotate', 'left', '--output', 'DP-2', '--off'])
         self.assertEqual(self.outputs[2]['mode'], '1280x720')
 
     def test_refuses_invalid_or_stale_layout(self):
@@ -74,6 +74,18 @@ HDMI-1 connected 1620x2880+5760+0 left (normal left inverted right x axis y axis
         self.assertEqual(args[10:12], ['--scale', '1.5x1.5'])
         changed = [dict(outputs[0], scale=1.25), outputs[1]]
         self.assertIn('1.25x1.25', layout_args(outputs, changed))
+
+    def test_scale_only_emitted_when_target_or_current_is_scaled(self):
+        unscaled = parse("screen connected primary 1280x800+0+0 0mm x 0mm\n   1280x800      60.00*")
+        scaled = parse("screen connected primary 2560x1600+0+0 0mm x 0mm\n   1280x800      60.00*")
+        self.assertEqual([unscaled[0]['scale'], scaled[0]['scale']], [1.0, 2.0])
+        self.assertNotIn('--scale', layout_args(unscaled, unscaled))
+        args = layout_args(unscaled, [dict(unscaled[0], scale=2.0)])
+        self.assertEqual(args[args.index('--scale') + 1], '2x2')
+        args = layout_args(scaled, [dict(scaled[0], scale=1.0)])
+        self.assertEqual(args[args.index('--scale') + 1], '1x1')
+        without_unit_scale = helper['without_unit_scale']
+        self.assertEqual(without_unit_scale(args), layout_args(unscaled, unscaled))
 
     def test_dpi_resource(self):
         self.assertEqual(dpi_resource(144), 'Xft.dpi: 144\n')
