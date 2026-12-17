@@ -405,24 +405,25 @@ def check_plugins(msg, window, wait_for):
                     if recorder.poll() is None:
                         recorder.terminate()
 
-    def bspwm(action, payload):
-        result = json.loads(run(sys.executable, plugins / "bspwm/bspwm_config.py", action,
-                                Path.home(), json.dumps(payload)))
+    def bspwm(action, payload=None, *, data_dir=True):
+        args = [action, *([Path.home()] if data_dir else []), *([json.dumps(payload)] if payload is not None else [])]
+        result = json.loads(run(sys.executable, plugins / "bspwm/bspwm_config.py", *args))
         assert "error" not in result and not result.get("warning"), result
         return result
 
-    assert bspwm("apply", {"window_gap": 12})["values"]["window_gap"] == 12
-    run("bspc", "config", "window_gap", "4")
-    bspwm("restore", {})
+    gap = bspwm("settings-apply", {"window_gap": 12}, data_dir=False)["settings"]["window_gap"]
+    assert gap["owner"] == "noc-x" and gap["value"] == 12 and gap["live"] == 12, gap
     assert run("bspc", "config", "window_gap").strip() == b"12"
+    generated = Path.home() / ".config/noc-x/bspwm/bspwmrc.sh"
+    assert "bspc config window_gap 12" in generated.read_text().splitlines()
     if shutil.which("xset"):
         run("xset", "s", "123", "42")
-        assert bspwm("apply", {"prevent_blanking": True})["values"]["prevent_blanking"]
+        assert bspwm("blanking", True)["values"]["prevent_blanking"]
         assert re.search(rb"timeout:\s+0\s+cycle:\s+42", run("xset", "q"))
         run("xset", "s", "90")
-        bspwm("restore", {})
+        bspwm("restore")
         assert re.search(rb"timeout:\s+0\s+cycle:\s+42", run("xset", "q"))
-        assert not bspwm("apply", {"prevent_blanking": False})["values"]["prevent_blanking"]
+        assert not bspwm("blanking", False)["values"]["prevent_blanking"]
         assert re.search(rb"timeout:\s+123\s+cycle:\s+42", run("xset", "q"))
     monitor = run("bspc", "query", "-M", "--names").decode().strip()
     desks = bspwm("add", {"workspace": "test", "output": monitor})["desktops"]
@@ -433,7 +434,7 @@ def check_plugins(msg, window, wait_for):
 
     if shutil.which("xrandr"):
         data = Path.home() / ".local/state/noc-x/plugins/data/x11/displays"
-        saved = data / "layout.json"
+        saved = data / "profiles.json"
 
         def display(action, value=""):
             result = json.loads(run(sys.executable, plugins / "displays/display.py", action, data, value))
@@ -447,7 +448,8 @@ def check_plugins(msg, window, wait_for):
         assert not saved.exists()
         token = display("preview", json.dumps(changed))["token"]
         assert display("keep", token)["outputs"] == changed
-        assert json.loads(saved.read_text())[0]["primary"] == changed[0]["primary"]
+        profiles = json.loads(saved.read_text())["profiles"]
+        assert [p["outputs"][0]["primary"] for p in profiles.values()] == [changed[0]["primary"]], profiles
         msg("plugins", "disable", "x11/displays")
         wait_for(lambda: plugin_status("x11/displays") == "disabled", "disabled display plugin")
         run("xrandr", *(["--noprimary"] if changed[0]["primary"] else ["--output", "screen", "--primary"]))

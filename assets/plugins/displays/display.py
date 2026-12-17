@@ -104,8 +104,11 @@ def layout_args(outputs, layout):
                 or not all(type(n) is int and 0 <= n <= 32767 for n in (x, y))):
             raise ValueError('Check the mode, rotation, scale and nonnegative position for ' + output['name'])
         active += 1
-        args += ['--mode', mode, '--rate', rate, '--pos', f'{x}x{y}', '--rotate', row['rotation'],
-                 '--scale', scale_arg(row['scale'])]
+        args += ['--mode', mode, '--rate', rate, '--pos', f'{x}x{y}', '--rotate', row['rotation']]
+        # Only touch the transform when needed: some servers (Xvfb) reject any RRSetCrtcTransform.
+        # An already-scaled output still gets --scale 1x1 so returning to 1.0 resets it.
+        if row['scale'] != 1.0 or output.get('scale', 1.0) != 1.0:
+            args += ['--scale', scale_arg(row['scale'])]
         if row['primary']:
             args += ['--primary']
             primary += 1
@@ -197,9 +200,20 @@ def merge_dpi(dpi):
         raise ValueError(result.stderr.strip() or 'xrdb rejected the DPI setting.')
 
 
+def without_unit_scale(args):
+    """Drop '--scale 1x1': a reset emitted before apply is absent once the output is unscaled."""
+    result = []
+    for arg in args:
+        if arg == '1x1' and result and result[-1] == '--scale':
+            result.pop()
+        else:
+            result.append(arg)
+    return result
+
+
 def save_layout(path, expected, name=None):
     outputs = parse(xrandr('--query'))
-    if expected is not None and layout_args(outputs, outputs) != expected:
+    if expected is not None and without_unit_scale(layout_args(outputs, outputs)) != without_unit_scale(expected):
         raise ValueError('The display layout changed during preview.')
     state = read_state(path)
     store_profile(state, outputs, name)
