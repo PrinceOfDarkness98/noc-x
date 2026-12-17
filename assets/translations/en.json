@@ -5582,6 +5582,14 @@
       "input-output": "Input & Output",
       "window-manager": "Window Manager"
     },
+    "compositor": {
+      "keywords": "animation animations motion speed nx-picom picom fade blur slide fly scale compositor",
+      "sections": {
+        "animations": "Shell animations",
+        "nx-picom": "nx-picom"
+      },
+      "title": "Compositor"
+    },
     "displays": {
       "canvas": {
         "empty": "Enable a display to arrange it.",

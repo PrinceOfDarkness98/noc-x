@@ -644,6 +644,7 @@ _noc_x_sources = files(
   'src/shell/settings/settings_window.cpp',
   'src/shell/system_settings/bspwm_page.cpp',
   'src/shell/system_settings/bspwm_settings.cpp',
+  'src/shell/system_settings/compositor_page.cpp',
   'src/shell/system_settings/displays_page.cpp',
   'src/shell/system_settings/keybinds_page.cpp',
   'src/shell/system_settings/mouse_page.cpp',

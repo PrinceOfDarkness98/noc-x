@@ -14,6 +14,7 @@
 #include "render/render_context.h"
 #include "render/scene/input_area.h"
 #include "shell/system_settings/bspwm_page.h"
+#include "shell/system_settings/compositor_page.h"
 #include "shell/system_settings/displays_page.h"
 #include "shell/system_settings/keybinds_page.h"
 #include "shell/system_settings/mouse_page.h"
@@ -98,14 +99,20 @@ void SystemSettingsWindow::initialize(
       .config = m_config,
       .platform = m_platform,
   });
+  // Compositor shows the main Settings window's Appearance → Motion rows.
+  auto compositor = std::make_unique<system_settings::CompositorPage>(system_settings::CompositorPageContext{
+      .config = m_config,
+      .platform = m_platform,
+  });
   m_categories.push_back(
       Category{
           .titleKey = "system-settings.categories.input-output",
           .expanded = true,
-          .pages = {m_displaysPage, mouse.get()},
+          .pages = {m_displaysPage, mouse.get(), compositor.get()},
       }
   );
   m_pages.push_back(std::move(mouse));
+  m_pages.push_back(std::move(compositor));
 
   // bspwm, window rules and keybinds write Noc-X generated files that bspwmrc and sxhkd load.
   auto bspwm = std::make_unique<system_settings::BspwmPage>(system_settings::BspwmPageContext{

@@ -1,6 +1,6 @@
 ---
 title: System Settings
-description: The opt-in System Settings window for displays, screen blanking, mouse, bspwm, tiling layouts, window rules and sxhkd keybinds on X11.
+description: The opt-in System Settings window for displays, screen blanking, mouse, compositor motion, bspwm, tiling layouts, window rules and sxhkd keybinds on X11.
 sidebar:
   order: 6
 ---
@@ -14,7 +14,7 @@ enabled = false   # true enables the window and its IPC commands
 
 You can also turn it on under **Settings → System → System Settings window**. Open it with `noc-x msg system-settings-open`, or bind `system-settings-toggle` to a key. See [Shell IPC](../ipc/shell.mdx).
 
-The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **Mouse** the `[pointer]` keys in `settings.toml` and the lines in the generated file, on **bspwm** the lines in the generated file, and on **Tiling** those lines plus the saved layouts.
+The window has a search field, an **Advanced** filter, an **Overridden** filter, **Reset Page** and **Apply**. Edits stay staged until you click **Apply**. Closing the window discards staged edits, and reopening it reads the current state again. **Reset Page** needs a second click to confirm. It discards the page's staged edits and removes its saved settings: on **Displays** the `settings.toml` keys, on **Mouse** the `[pointer]` keys in `settings.toml` and the lines in the generated file, on **Compositor** the motion keys in `settings.toml`, on **bspwm** the lines in the generated file, and on **Tiling** those lines plus the saved layouts.
 
 ## Displays
 
@@ -74,6 +74,19 @@ The **Focus** group has:
 - **Pointer follows focus** (`pointer_follows_focus`): move the pointer to the centre of a newly focused window.
 - **Click to focus** (`click_to_focus`): the mouse button that focuses a window, any button, or **Off**.
 - With **Advanced** on, **Pointer follows monitor** (`pointer_follows_monitor`) and **Swallow focusing click** (`swallow_first_click`).
+
+## Compositor
+
+The Compositor page is under **Input & Output**, after Mouse. It shows the [Motion](appearance.mdx#motion) rows from **Settings → Appearance**, with the same keys. They change straight away and need no **Apply**. While the System Settings window is enabled, main Settings hides these rows.
+
+The **Shell animations** group has **Animations** (`[shell.animation] enabled`) and **Animation Speed** (`speed`).
+
+The **nx-picom** group has **Manage nx-picom** (`[shell.nx_picom] enabled`) and, while it is on:
+
+- **Window Fade Duration (ms)** (`fade_duration_ms`), **Move and Resize Animation (ms)** (`move_resize_duration_ms`) and **Blur Strength** (`blur_strength`).
+- **Window Open/Close Animation** (`open_close_animation`), with **Animation Duration (ms)** (`animation_duration_ms`) unless it is `profile`, and **Animation Direction** (`animation_direction`) for `slide` and `fly`.
+
+Builds without nx-picom show only the Shell animations group.
 
 ## bspwm
 

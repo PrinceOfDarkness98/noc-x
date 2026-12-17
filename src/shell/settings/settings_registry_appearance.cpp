@@ -241,24 +241,41 @@ namespace settings::registry {
         tr("settings.schema.accessibility.high-contrast.description"), {"accessibility", "high_contrast"},
         ToggleSetting{cfg.accessibility.highContrast}, "accessibility high contrast visually impaired"
     ));
-    entries.push_back(makeEntry(
-        SettingsSection::Appearance, "motion", tr("settings.schema.appearance.animations.label"),
-        tr("settings.schema.appearance.animations.description"), {"shell", "animation", "enabled"},
-        ToggleSetting{cfg.shell.animation.enabled}, "motion"
-    ));
-    entries.push_back(makeEntry(
-        SettingsSection::Appearance, "motion", tr("settings.schema.appearance.animation-speed.label"),
-        tr("settings.schema.appearance.animation-speed.description"), {"shell", "animation", "speed"},
-        sliderFor(cfg.shell.animation.speed, noctalia::config::schema::kAnimationSpeedRange, false), "motion"
-    ));
-#ifndef NOC_X_DISABLE_NX_PICOM
-    entries.push_back(makeEntry(
-        SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-enabled.label"),
-        tr("settings.schema.appearance.nx-picom-enabled.description"), {"shell", "nx_picom", "enabled"},
-        ToggleSetting{cfg.shell.nxPicom.enabled}, "compositor startup"
-    ));
+    // System Settings → Compositor hosts the motion rows while that window is enabled, so main Settings hides them.
+    const bool systemSettingsWindow = env.systemSettingsWindow;
+    const SettingVisibility motionShown = [systemSettingsWindow](const Config& c) {
+      return systemSettingsWindow || !c.systemSettings.enabled;
+    };
     {
-      const auto managed = [](const Config& c) { return c.shell.nxPicom.enabled; };
+      auto animations = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.animations.label"),
+          tr("settings.schema.appearance.animations.description"), {"shell", "animation", "enabled"},
+          ToggleSetting{cfg.shell.animation.enabled}, "motion"
+      );
+      animations.visibleWhen = motionShown;
+      entries.push_back(std::move(animations));
+      auto speed = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.animation-speed.label"),
+          tr("settings.schema.appearance.animation-speed.description"), {"shell", "animation", "speed"},
+          sliderFor(cfg.shell.animation.speed, noctalia::config::schema::kAnimationSpeedRange, false), "motion"
+      );
+      speed.visibleWhen = motionShown;
+      entries.push_back(std::move(speed));
+    }
+#ifndef NOC_X_DISABLE_NX_PICOM
+    {
+      // `motionShown` ANDed with a row's own condition.
+      const auto motionWhen = [motionShown](SettingVisibility when) -> SettingVisibility {
+        return [motionShown, when = std::move(when)](const Config& c) { return motionShown(c) && when(c); };
+      };
+      auto enabled = makeEntry(
+          SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-enabled.label"),
+          tr("settings.schema.appearance.nx-picom-enabled.description"), {"shell", "nx_picom", "enabled"},
+          ToggleSetting{cfg.shell.nxPicom.enabled}, "compositor startup"
+      );
+      enabled.visibleWhen = motionShown;
+      entries.push_back(std::move(enabled));
+      const auto managed = motionWhen([](const Config& c) { return c.shell.nxPicom.enabled; });
       auto fade = makeEntry(
           SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-fade.label"),
           tr("settings.schema.appearance.nx-picom-fade.description"), {"shell", "nx_picom", "fade_duration_ms"},
@@ -284,10 +301,10 @@ namespace settings::registry {
           asSegmented(enumSelect(ShellConfig::kNxPicomAnimationDirections, cfg.shell.nxPicom.animationDirection)),
           "nx-picom compositor animation motion window open close slide fly direction"
       );
-      direction.visibleWhen = [](const Config& c) {
+      direction.visibleWhen = motionWhen([](const Config& c) {
         const auto style = c.shell.nxPicom.openCloseAnimation;
         return c.shell.nxPicom.enabled && (style == OpenClose::Slide || style == OpenClose::Fly);
-      };
+      });
       entries.push_back(std::move(direction));
       auto duration = makeEntry(
           SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-animation-duration.label"),
@@ -298,9 +315,9 @@ namespace settings::registry {
           ),
           "nx-picom compositor animation motion window open close slide fly scale zoom duration"
       );
-      duration.visibleWhen = [](const Config& c) {
+      duration.visibleWhen = motionWhen([](const Config& c) {
         return c.shell.nxPicom.enabled && c.shell.nxPicom.openCloseAnimation != OpenClose::Profile;
-      };
+      });
       entries.push_back(std::move(duration));
       auto moveResize = makeEntry(
           SettingsSection::Appearance, "motion", tr("settings.schema.appearance.nx-picom-move-resize.label"),
