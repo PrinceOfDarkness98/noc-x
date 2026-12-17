@@ -102,7 +102,7 @@ bool LayerSurface::initializeX11(
   if (m_config.nameSpace == "noctalia-dock" || m_config.nameSpace == "noctalia-notification") {
     setBoundingRegion({});
   }
-  if (m_config.nameSpace == "noctalia-dock") {
+  if (m_config.nameSpace == "noctalia-dock" || m_config.nameSpace.starts_with("noctalia-bar-")) {
     connection.setDockStacking(m_window, output.geometry, m_config.layer == SurfaceLayer::Overlay);
   }
   XMapWindow(connection.display(), m_window);
@@ -380,6 +380,9 @@ void LayerSurface::setLayer(SurfaceLayer layer) {
     return;
   }
   m_config.layer = layer;
+  if (m_x11) {
+    m_x11->setDockAboveFullscreen(m_window, layer == SurfaceLayer::Overlay);
+  }
   if (m_x11 && layer == SurfaceLayer::Overlay) {
     XRaiseWindow(m_x11->display(), m_window);
   }

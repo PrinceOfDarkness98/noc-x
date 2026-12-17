@@ -111,6 +111,7 @@ namespace x11 {
     void moveWindow(WindowId window);
     void destroyWindow(WindowId window);
     void setDockStacking(WindowId window, Geometry output, bool aboveFullscreen);
+    void setDockAboveFullscreen(WindowId window, bool aboveFullscreen);
     void setPanelStrut(WindowId window, Geometry panel, Edge edge, int depth);
     bool hasCompositor() const;
     bool supportsBlur() const noexcept;

@@ -520,8 +520,16 @@ def check_smart_docks(binary):
             def docks():
                 return [w for w in root.query_tree().children if w.get_wm_name() == "noctalia-dock"]
 
+            def right_bars():
+                return [
+                    w for w in root.query_tree().children
+                    if w.get_wm_name() == "noctalia-bar-default" and w.get_geometry().x >= 640
+                ]
+
             wait_for(lambda: len(docks()) == 2, "two monitor docks")
             left, right = sorted(docks(), key=lambda w: w.get_geometry().x)
+            wait_for(lambda: len(right_bars()) == 1, "right monitor bar")
+            right_bar = right_bars()[0]
 
             def height(w):
                 return w.shape_query_extents().bounding_shape_extents_height
@@ -548,8 +556,10 @@ def check_smart_docks(binary):
             wait_for(lambda: height(right) == 2, "dock hiding after pointer leave")
             run("bspc", "node", hex(client.id), "-t", "fullscreen")
             wait_for(lambda: is_above(client, right), "fullscreen window above the top-layer dock")
+            wait_for(lambda: is_above(client, right_bar), "fullscreen window above the top-layer bar")
             run("bspc", "node", hex(client.id), "-t", "tiled")
             wait_for(lambda: is_above(right, client), "top-layer dock above the restored tiled window")
+            wait_for(lambda: is_above(right_bar, client), "top-layer bar above the restored tiled window")
             run("bspc", "node", hex(client.id), "-m", "Left")
             wait_for(lambda: height(left) == 2 and height(right) > 2, "moved window on left monitor")
             run("xdotool", "mousemove", "320", "799")

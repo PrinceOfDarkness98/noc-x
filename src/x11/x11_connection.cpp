@@ -770,7 +770,7 @@ namespace x11 {
         | ButtonReleaseMask
         | KeyPressMask
         | KeyReleaseMask;
-    if (title == "noctalia-dock") {
+    if (title == "noctalia-dock" || title.starts_with("noctalia-bar-")) {
       attrs.event_mask |= VisibilityChangeMask;
     }
     attrs.override_redirect = role == WindowRole::Popup;
@@ -880,6 +880,13 @@ namespace x11 {
 
   void Connection::setDockStacking(WindowId window, Geometry output, bool aboveFullscreen) {
     m_windows.at(window).dockStacking = DockStacking{output, aboveFullscreen};
+  }
+
+  void Connection::setDockAboveFullscreen(WindowId window, bool aboveFullscreen) {
+    if (const auto it = m_windows.find(window); it != m_windows.end() && it->second.dockStacking) {
+      it->second.dockStacking->aboveFullscreen = aboveFullscreen;
+      restackDocks();
+    }
   }
 
   void Connection::restackDocks() {
