@@ -108,7 +108,9 @@ namespace system_settings {
     std::optional<std::vector<std::string>> m_stagedEnabled;
     std::optional<bool> m_stagedFloating;
 
-    std::unordered_set<std::string> m_expandedGroups = {"desktops", "layouts", "windows", "splits", "monocle"};
+    std::unordered_set<std::string> m_expandedGroups = {
+        "tiling-desktops", "tiling-layouts", "tiling-windows", "tiling-splits", "tiling-monocle"
+    };
   };
 
 } // namespace system_settings

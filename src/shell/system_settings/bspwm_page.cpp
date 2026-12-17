@@ -279,8 +279,8 @@ namespace system_settings {
     addPageHeading(*root, glyph(), title(), scale);
     if (!m_expandedInitialized) {
       m_expandedInitialized = true;
-      m_expandedGroups.insert("gaps");
-      m_expandedGroups.insert("borders");
+      m_expandedGroups.insert("bspwm-gaps");
+      m_expandedGroups.insert("bspwm-borders");
     }
     SectionBuilder sections(*root, m_expandedGroups, scale, !searching, callbacks.jumpRow);
     const std::size_t headingRows = root->children().size();

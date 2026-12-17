@@ -59,7 +59,7 @@ namespace system_settings {
     MousePageContext m_context;
     ConfigRows m_configRows;
     BspwmSettings m_bspwm;
-    std::unordered_set<std::string> m_expandedGroups = {"pointer", "drag", "focus"};
+    std::unordered_set<std::string> m_expandedGroups = {"mouse-pointer", "mouse-drag", "mouse-focus"};
   };
 
 } // namespace system_settings
