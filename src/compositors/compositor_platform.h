@@ -121,6 +121,8 @@ public:
   std::vector<WorkspaceWindowAssignment> workspaceWindowAssignments(OutputHandle* outputFilter = nullptr) const;
   std::vector<WorkspaceWindowAssignment> workspaceWindowAssignments(const std::string& connector) const;
   std::function<void()> reserveDockSpace(const std::string& connector, std::string_view edge, int depth);
+  // True while a dock that reserves space is open: bspwm padding then belongs to the dock.
+  [[nodiscard]] bool dockReservesSpace() const noexcept { return *m_dockReservations > 0; }
   // Workspace keys of the overlay workspaces currently open on `outputFilter`
   // (nullptr = every output). Empty unless the active workspace backend tracks them.
   std::vector<std::string> openOverlayWorkspaceKeys(OutputHandle* outputFilter = nullptr) const;
@@ -175,6 +177,8 @@ private:
   std::unique_ptr<compositors::CompositorEventSubscriptions> m_eventSubscriptions;
   mutable std::optional<bool> m_lastRequestedOutputPowerState;
   std::unique_ptr<BspwmWorkspaceBackend> m_bspwm;
+  // Shared with the release callbacks, which can outlive the platform during teardown.
+  std::shared_ptr<int> m_dockReservations = std::make_shared<int>(0);
   std::unique_ptr<KeyboardLayoutBackend> m_keyboardLayoutBackend;
   ChangeCallback m_workspaceChangeCallback;
   ChangeCallback m_overviewChangeCallback;

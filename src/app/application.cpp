@@ -186,6 +186,7 @@ void Application::run(const std::function<void()>& startupReadyCallback) {
         reloadPluginPanels();
         reloadPluginLayers();
         m_settingsWindow.onPluginsChanged();
+        m_systemSettingsWindow.onPluginsChanged();
       }
     });
     // Plugins materialized after the bar was built (first-run clone/export) or a git
@@ -199,10 +200,14 @@ void Application::run(const std::function<void()>& startupReadyCallback) {
       reloadPluginPanels();
       reloadPluginLayers();
       m_settingsWindow.onPluginsChanged();
+      m_systemSettingsWindow.onPluginsChanged();
     });
     // A git-source enable exports on a worker thread; redraw the plugins list so the
     // row swaps between its spinner and toggle as the export starts and finishes.
-    m_pluginManager.setOnEnablingChanged([this] { m_settingsWindow.onPluginsChanged(); });
+    m_pluginManager.setOnEnablingChanged([this] {
+      m_settingsWindow.onPluginsChanged();
+      m_systemSettingsWindow.onPluginsChanged();
+    });
     m_pluginManager.setOnSourceUpdated([this](const std::string& sourceName) {
       m_settingsWindow.invalidatePluginSourceCache(sourceName);
     });

@@ -7,7 +7,7 @@ end
 
 local state, draft, message, search = nil, nil, "", ""
 local busy, confirm, recording, generation = false, false, false, 0
-local apps, collapsed, unbound = nil, {}, false
+local apps, collapsed, unbound, conflicts = nil, {}, false, nil
 local render
 
 local function run(action, ...)
@@ -25,14 +25,20 @@ local function run(action, ...)
         local data = noctalia.json.decode(result.stdout or "")
         if not data or data.error then
             message = data and data.error or "Failed to run the shortcut editor."
+        elseif data.conflicts then
+            local used = {}
+            for _, c in ipairs(data.conflicts) do
+                table.insert(used, (c.label ~= "" and c.label or c.command) .. (c.source == "user" and " (sxhkdrc)" or ""))
+            end
+            conflicts, message = data.conflicts, "Already used by " .. table.concat(used, ", ") .. ". Replace?"
         elseif data.apps then
             apps, message = data.apps, ""
         elseif data.chord or data.cancelled then
             if data.chord then draft.keys = data.chord end
             message = ""
         else
-            state, draft, confirm = data, nil, false
-            if action == "save" then unbound, search = false, "" end
+            state, draft, confirm, conflicts = data, nil, false, nil
+            if action == "save" or action == "replace" then unbound, search = false, "" end
             message = action == "list" and "" or (action == "reload" and "Reloaded sxhkd" or "Saved. Reload sxhkd to activate changes.")
         end
         generation += 1
@@ -55,8 +61,12 @@ local function row(items)
 end
 
 local function edit(binding)
-    apps = nil
+    apps, conflicts = nil, nil
     draft = table.clone(binding)
+    if binding.source == "user" then
+        -- Overrides go to the Noc-X file; the user's sxhkdrc is never written.
+        draft.line, draft.override = -1, true
+    end
     confirm, message = false, ""
     generation += 1
     render()
@@ -68,7 +78,8 @@ local function list(rows, buttons)
         if group.members then
             for i, member in ipairs(group.members) do
                 table.insert(bindings, {line = group.line .. ":" .. (i - 1), section = group.section,
-                    label = group.label, keys = member.keys, command = member.command})
+                    label = group.label, keys = member.keys, command = member.command, source = group.source,
+                    shadowed = group.shadowed})
             end
         else
             table.insert(bindings, group)
@@ -102,16 +113,29 @@ local function list(rows, buttons)
                     end}))
             end
             if search == "" and collapsed[b.section] then continue end
-            table.insert(rows, ui.row({key = unbound and b.command or "line" .. b.line, align = "center", gap = 8}, {
+            local items = {
                 ui.column({width = 216, padding = 7, radius = 8, fill = "surface_container_highest"}, {
                     ui.label({text = unbound and "Unassigned" or b.keys, maxLines = 2}),
                 }),
                 ui.label({text = title, flexGrow = 1, maxLines = 2}),
-                button(unbound and "Assign" or "Edit", function() edit(b) end),
-            }))
+                ui.label({text = b.shadowed and "Shadowed" or (b.source == "noc-x" and "Override" or "")}),
+            }
+            if b.source == "user" then
+                table.insert(items, button("Unbind", function()
+                    run("replace", state.path, state.revision, "-1", "Unbound", b.keys, "true", "Unbound: " .. title)
+                end))
+            end
+            table.insert(items, button(unbound and "Assign" or (b.source == "user" and "Override" or "Edit"),
+                function() edit(b) end))
+            local key = unbound and b.command or (b.source or "") .. (b.file or "") .. b.line
+            table.insert(rows, ui.row({key = key, align = "center", gap = 8}, items))
         end
     end
     if #rows == 0 then table.insert(rows, ui.label({text = "No matching shortcuts"})) end
+    if state.running and not state.first then
+        table.insert(rows, 1, ui.label({maxLines = 3, text = "sxhkd was not started with the Noc-X file first, so "
+            .. "these changes are ignored. Start it as: sxhkd -c " .. state.path .. " ~/.config/sxhkd/sxhkdrc"}))
+    end
     table.insert(buttons, button("Refresh", function() run("list") end))
     table.insert(buttons, button("Reload sxhkd", function() run("reload", state.path) end, "outline", state.running))
     table.insert(buttons, button("Add shortcut", function()
@@ -183,9 +207,13 @@ local function editor(rows, buttons)
             else confirm = true render() end
         end, "destructive"))
     end
-    table.insert(buttons, button("Cancel", function() draft, message = nil, "" render() end))
-    table.insert(buttons, button("Save", function()
-        run("save", state.path, state.revision, line, draft.section, draft.keys, draft.command, draft.label)
+    table.insert(buttons, button("Cancel", function()
+        if conflicts then conflicts, message = nil, "" else draft, message = nil, "" end
+        render()
+    end))
+    table.insert(buttons, button(conflicts and "Replace" or "Save", function()
+        run((conflicts or draft.override) and "replace" or "save", state.path, state.revision, line, draft.section,
+            draft.keys, draft.command, draft.label)
     end, "primary"))
 end
 

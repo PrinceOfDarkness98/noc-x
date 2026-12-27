@@ -57,6 +57,8 @@ The helper uses Python 3 and `bspc`. It works independently of the bspwm setting
 
 On startup or a window manager restart, Noc-X restores the published palette. Reapply the template if you edited its generated colors. Disabling the template restores the original values for colors that still match the template.
 
+To pick border colors yourself, set **Colour source** to **Custom** on the System Settings [bspwm page](../configuration/system-settings.mdx#gaps-borders-colours-and-focus). That removes `bspwm` from `builtin_ids` and writes your colors to the generated bspwm file. Setting it back to **Palette** adds the template again.
+
 ## Community Templates
 
 Community templates are fetched from `https://api.noctalia.dev/templates` and cached locally:

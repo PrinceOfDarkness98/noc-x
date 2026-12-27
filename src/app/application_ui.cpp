@@ -97,6 +97,9 @@ void Application::initUiRenderSurfacesAndSettings() {
       &m_idleManager, &m_idleInhibitor, &m_compositorPlatform, m_accountsService.get()
   );
   m_settingsWindow.setPluginManager(&m_pluginManager);
+  m_systemSettingsWindow.initialize(
+      m_displayConnection, m_configService, m_renderContext, m_compositorPlatform, m_pluginManager, m_clipboardService
+  );
   m_settingsWindow.setPluginRecommendations(&m_pluginRecommendations);
   m_settingsWindow.setIpcService(&m_ipcService);
   m_settingsWindow.setAsyncTextureCache(&m_asyncTextureCache);
@@ -280,6 +283,7 @@ bool Application::syncShellFont() {
   const float scale = m_configService.config().accessibility.fontScale;
   // Only the settings window follows the system font size, like other desktop apps; it rebuilds itself.
   m_settingsWindow.setTextScale(scale * text::currentSystemFont().textScale(Style::fontSizeBody));
+  m_systemSettingsWindow.setTextScale(scale * text::currentSystemFont().textScale(Style::fontSizeBody));
   if (family == m_appliedFontFamily && scale == m_appliedTextScale) {
     return false;
   }
@@ -302,6 +306,7 @@ void Application::refreshFontConsumers() {
   m_osdOverlay.requestLayout();
   m_trayMenu.onFontChanged();
   m_settingsWindow.onFontChanged();
+  m_systemSettingsWindow.onFontChanged();
   m_colorPickerDialogPopup.requestLayout();
   m_glyphPickerDialogPopup.requestLayout();
   m_fileDialogPopup.requestLayout();
@@ -667,6 +672,7 @@ void Application::initNotificationAndOsd() {
       DeferredCall::callLater([this] { m_settingsWindow.onIdleLiveStatusChanged(); });
     });
     m_idleManager.reload(m_configService.config().idle);
+    m_screenBlanking.sync(m_configService.config());
     try {
       m_screenSaverService = std::make_unique<ScreenSaverService>(m_systemBus.get());
       if (m_screenSaverService->active()) {
@@ -688,6 +694,9 @@ void Application::initNotificationAndOsd() {
         [this] {
           if (m_configService.lastChange().idle) {
             m_idleManager.reload(m_configService.config().idle);
+          }
+          if (m_configService.lastChange().idle || m_configService.lastChange().systemSettings) {
+            m_screenBlanking.sync(m_configService.config());
           }
         },
         "idle"

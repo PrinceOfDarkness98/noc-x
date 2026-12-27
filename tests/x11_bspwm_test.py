@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
@@ -14,14 +15,13 @@ class BspwmConfigTest(unittest.TestCase):
         original = 'timeout:  600    cycle:  60\n  DPMS is Enabled'
         disabled = 'timeout:  0    cycle:  60\n  DPMS is Disabled'
         xset = Mock(side_effect=[original, '', disabled, disabled, disabled, '', original])
-        with TemporaryDirectory() as directory, patch.dict(main.__globals__, xset=xset,
-                                                           read_options=dict, read_monitors=list):
+        with TemporaryDirectory() as directory, patch.dict(main.__globals__, xset=xset, read_monitors=list):
             self.assertFalse(main(['list', directory])['values']['prevent_blanking'])
             main(['restore', directory])
             xset.assert_not_called()
-            self.assertTrue(main(['apply', directory, '{"prevent_blanking":true}'])['values']['prevent_blanking'])
+            self.assertTrue(main(['blanking', directory, 'true'])['values']['prevent_blanking'])
             self.assertEqual(main(['restore', directory])['warning'], '')
-            self.assertFalse(main(['apply', directory, '{"prevent_blanking":false}'])['values']['prevent_blanking'])
+            self.assertFalse(main(['blanking', directory, 'false'])['values']['prevent_blanking'])
             main(['restore', directory])
         self.assertEqual(xset.call_args_list, [
             call('q'), call('s', 'off', '-dpms'), call('q'), call('q'),
@@ -31,25 +31,25 @@ class BspwmConfigTest(unittest.TestCase):
         main = helper['main']
         original = 'timeout:  300    cycle:  60\n  DPMS is Disabled'
         xset = Mock(side_effect=[original, '', original, ''])
-        with TemporaryDirectory() as directory, patch.dict(main.__globals__, xset=xset,
-                                                           read_options=dict, read_monitors=list):
+        with TemporaryDirectory() as directory, patch.dict(main.__globals__, xset=xset, read_monitors=list):
             with self.assertRaises(ValueError):
-                main(['apply', directory, '{"prevent_blanking":1}'])
+                main(['blanking', directory, '1'])
             xset.assert_not_called()
-            result = main(['apply', directory, '{"prevent_blanking":true}'])
+            result = main(['blanking', directory, 'true'])
             self.assertIn('did not apply', result['warning'])
             self.assertFalse(result['values']['prevent_blanking'])
             xset.assert_called_with('s', '300', '-dpms')
 
-    def test_stale_options_do_not_block_workspace_restore(self):
+    def test_restore_ignores_saved_options_and_sends_no_config(self):
         restore = helper['main']
         placement = Mock(return_value={'warning': ''})
-        with TemporaryDirectory() as directory, patch.dict(restore.__globals__, apply_placement=placement):
+        with TemporaryDirectory() as directory, patch.dict(restore.__globals__, apply_placement=placement, bspc=Mock(
+                side_effect=AssertionError('Unexpected WM command'))):
             (Path(directory) / 'settings.json').write_text(
-                '{"options":{"unknown":42},"placement":[{"workspace":"1","output":"main"}]}')
+                '{"options":{"window_gap":42},"placement":[{"workspace":"1","output":"main"}]}')
             result = restore(['restore', directory])
         placement.assert_called_once_with([{'workspace': '1', 'output': 'main'}], restoring=True, removed=[])
-        self.assertEqual(result['warning'], 'Unknown BSPWM option.')
+        self.assertEqual(result['warning'], '')
 
     def test_workspace_add_rejects_duplicate_and_invalid_names(self):
         add = helper['add_workspace']
@@ -129,27 +129,159 @@ class BspwmConfigTest(unittest.TestCase):
             result = apply(requested)
         self.assertEqual(result, {'applied': requested[:1], 'warning': 'Monitor disappeared.'})
 
-    def test_invalid_batch_sends_no_commands(self):
-        apply_options = helper['apply_options']
-        with patch.dict(apply_options.__globals__, {'config': lambda *_: self.fail('Unexpected WM command')}):
-            for edits in ({'window_gap': 12, 'border_width': -1}, {'split_ratio': True}, {'unknown': 42}):
-                with self.subTest(edits=edits), self.assertRaises(ValueError):
-                    apply_options(edits)
 
-    def test_partial_apply_reports_only_confirmed_options(self):
-        apply_options = helper['apply_options']
-        reads = {'window_gap': 10, 'border_width': 3}
+class GeneratedSettingsTest(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.dict(os.environ, {'XDG_CONFIG_HOME': str(self.home)}))
+        self.commands = []
 
-        def config(key, value):
-            if key == 'border_width':
-                raise ValueError('BSPWM rejected the border request.')
-            self.assertEqual((key, value), ('window_gap', 17))
+        def bspc(*args):
+            self.commands.append(args)
+            if args[0] == 'config' and len(args) == 2:
+                raise ValueError('not running')
+            return ''
 
-        with patch.dict(apply_options.__globals__, {'config': config, 'read_options': lambda: reads}):
-            result = apply_options({'window_gap': 17, 'border_width': 4})
-        self.assertEqual(result['applied'], {'window_gap': 17})
-        self.assertEqual(result['values'], {'window_gap': 17, 'border_width': 3})
-        self.assertIn('rejected the border request', result['warning'])
+        self.enterContext(patch.dict(helper['settings_main'].__globals__, bspc=bspc))
+        self.rc = self.home / 'bspwm/bspwmrc'
+        self.rc.parent.mkdir()
+
+    def test_generated_file_is_deterministic_and_round_trips(self):
+        render, read = helper['render_generated'], helper['read_generated']
+        check = helper['check_rule']
+        rules = [check({'class': 'Gimp', 'effects': {'state': 'floating', 'desktop': '^2'}}),
+                 check({'class': 'kitty', 'instance': 'scratch', 'oneShot': True, 'effects': {'sticky': 'on'}})]
+        first = render({'split_ratio': 0.5, 'window_gap': 8, 'focus_follows_pointer': True}, rules)
+        second = render({'focus_follows_pointer': True, 'window_gap': 8, 'split_ratio': 0.5}, rules)
+        self.assertEqual(first, second)
+        self.assertEqual(first.splitlines()[2:], [
+            'bspc config window_gap 8', 'bspc config split_ratio 0.5', 'bspc config focus_follows_pointer true',
+            "bspc rule -a 'Gimp:*:*' 'desktop=^2' state=floating", "bspc rule -a 'kitty:scratch:*' -o sticky=on"])
+        path = self.home / 'generated.sh'
+        path.write_text(first)
+        self.assertEqual(read(path), ({'window_gap': 8, 'split_ratio': 0.5, 'focus_follows_pointer': True}, rules, []))
+
+    def test_unreadable_generated_lines_are_reported_and_block_writes(self):
+        path = self.home / 'noc-x/bspwm/bspwmrc.sh'
+        path.parent.mkdir(parents=True)
+        damaged = 'bspc config window_gap 8\nbspc config window_gap lots\necho hand edit\n'
+        path.write_text(damaged)
+        self.assertEqual(helper['read_generated'](path)[2], ['2: bspc config window_gap lots', '3: echo hand edit'])
+        state = helper['settings_main'](['settings'])
+        self.assertIn('3: echo hand edit', state['warning'])
+        for action in (['settings-apply', '{"border_width": 3}'], ['settings-reset', 'window_gap'], ['rules-apply', '[]']):
+            with self.subTest(action=action[0]), self.assertRaisesRegex(ValueError, '2: bspc config window_gap lots'):
+                helper['settings_main'](action)
+        self.assertEqual(path.read_text(), damaged)
+        self.assertEqual(self.commands, [('config', key) for key in helper['SETTINGS']])
+
+    def test_ownership_follows_literals_scope_and_the_install_line(self):
+        scan, ownership = helper['scan_bspwmrc'], helper['ownership']
+        text = '\n'.join(['bspc config window_gap 10', 'bspc config -m HDMI-1 top_padding 30',
+                          '  bspc config border_width 2', 'bspc config split_ratio "0.6"  # comment',
+                          'bspc config focus_follows_pointer $FFP', helper['INSTALL_LINE'],
+                          'bspc config split_ratio 0.4'])
+        source, found = scan(text)
+        self.assertEqual(source, 5)
+        generated = {'window_gap': 4, 'split_ratio': 0.5}
+        owners = {key: ownership(key, generated, source, found) for key in
+                  ('window_gap', 'top_padding', 'border_width', 'split_ratio', 'focus_follows_pointer', 'left_padding')}
+        self.assertEqual(owners['window_gap'], {'owner': 'noc-x', 'value': 4, 'userValue': 10, 'userKnown': True})
+        self.assertEqual(owners['split_ratio'], {'owner': 'shadowed', 'value': 0.5, 'userValue': 0.4, 'userKnown': True})
+        for key in ('top_padding', 'border_width', 'focus_follows_pointer'):
+            self.assertEqual(owners[key], {'owner': 'user', 'value': None, 'userValue': None, 'userKnown': False})
+        self.assertEqual(owners['left_padding']['owner'], 'unset')
+
+    def test_apply_writes_then_sets_and_reset_restores_the_bspwmrc_literal(self):
+        self.rc.write_text('bspc config window_gap 10\n')
+        state = helper['settings_main'](['settings-apply', '{"window_gap": 4, "border_width": 3}'])
+        self.assertIn(('config', 'window_gap', '4'), self.commands)
+        self.assertEqual(state['settings']['window_gap']['owner'], 'noc-x')
+        with self.assertRaises(ValueError):
+            helper['settings_main'](['settings-apply', '{"window_gap": "4"}'])
+        self.commands.clear()
+        state = helper['settings_main'](['settings-reset', 'window_gap', 'border_width'])
+        self.assertIn(('config', 'window_gap', '10'), self.commands)
+        self.assertEqual(state['restartNeeded'], ['border_width'])
+        self.assertNotIn('bspc config', (self.home / 'noc-x/bspwm/bspwmrc.sh').read_text())
+
+    def test_install_is_idempotent_keeps_the_mode_and_refuses_unsafe_files(self):
+        install = helper['install_bspwmrc']
+        self.rc.write_text('#!/bin/sh\nbspc config window_gap 10')
+        self.rc.chmod(0o750)
+        install(self.rc)
+        installed = self.rc.read_text()
+        self.assertEqual(installed, '#!/bin/sh\nbspc config window_gap 10\n\n'
+                         f'{helper["INSTALL_MARKER"]}\n{helper["INSTALL_LINE"]}\n')
+        install(self.rc)
+        self.assertEqual(self.rc.read_text(), installed)
+        self.assertEqual(self.rc.stat().st_mode & 0o777, 0o750)
+        target = self.home / 'dotfiles-bspwmrc'
+        target.write_text('#!/bin/sh\n')
+        self.rc.unlink()
+        self.rc.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, 'symbolic link'):
+            install(self.rc)
+        self.rc.unlink()
+        with self.assertRaisesRegex(ValueError, 'No bspwmrc'):
+            install(self.rc)
+        self.rc.write_text('#!/bin/sh\n')
+        os.link(self.rc, self.home / 'second-link')
+        with self.assertRaisesRegex(ValueError, 'single link'):
+            install(self.rc)
+        self.assertEqual(target.read_text(), '#!/bin/sh\n')
+        self.assertEqual(self.rc.read_text(), '#!/bin/sh\n')
+
+    def test_rules_escape_colons_remove_only_own_triples_and_cap_effects(self):
+        check, triple, commands = helper['check_rule'], helper['rule_triple'], helper['rule_commands']
+        rule = check({'class': 'Odd:App', 'name': "it's", 'effects': {'state': 'floating'}})
+        self.assertEqual(triple(rule), 'Odd\\:App:*:it\'s')
+        path = self.home / 'generated.sh'
+        path.write_text(helper['render_generated']({}, [rule]))
+        self.assertEqual(helper['read_generated'](path)[1], [rule])
+        old = [rule, rule, check({'effects': {'state': 'tiled'}})]
+        new = [check({'class': 'Gimp', 'effects': {'state': 'floating'}})]
+        removals, _, additions, _ = commands(old, new)
+        self.assertEqual(removals, [('rule', '-r', 'Odd\\:App:*:it\'s'), ('rule', '-r', '*:*:*')])
+        self.assertNotIn(('rule', '-r', '*'), removals)
+        self.assertEqual(additions, [('rule', '-a', 'Gimp:*:*', 'state=floating')])
+        with self.assertRaisesRegex(ValueError, '255 bytes'):
+            check({'effects': {'monitor': 'm' * 64, 'desktop': 'd' * 64, 'node': 'n' * 64, 'rectangle':
+                               '10000x10000+10000+10000', 'state': 'pseudo_tiled', 'layer': 'normal'}})
+        for bad in ({'effects': {}}, {'effects': {'state': 'bogus'}}, {'class': 'a\\', 'effects': {'state': 'tiled'}},
+                    {'effects': {'desktop': 'two words'}}):
+            with self.subTest(rule=bad), self.assertRaises(ValueError):
+                check(bad)
+
+    def test_apply_adds_back_bspwmrc_rules_with_a_removed_triple_first_and_in_order(self):
+        check = helper['check_rule']
+        self.rc.write_text('\n'.join([
+            "bspc rule -a Gimp state=tiled", "bspc rule -a Firefox desktop=^2", "bspc rule -a 'Gimp:*:*' layer=above",
+            '  bspc rule -a Gimp sticky=on', 'bspc rule -a "$TERMINAL" state=floating', helper['INSTALL_LINE']]) + '\n')
+        path = self.home / 'noc-x/bspwm/bspwmrc.sh'
+        path.parent.mkdir(parents=True)
+        path.write_text(helper['render_generated']({}, [check({'class': 'Gimp', 'effects': {'state': 'floating'}})]))
+        state = helper['settings_main'](['rules-apply', '[{"class": "Gimp", "effects": {"state": "pseudo_tiled"}}]'])
+        rules = [command for command in self.commands if command[0] == 'rule']
+        self.assertEqual(rules, [
+            ('rule', '-r', 'Gimp:*:*'),
+            ('rule', '-a', 'Gimp', 'state=tiled'), ('rule', '-a', 'Gimp:*:*', 'layer=above'),
+            ('rule', '-a', 'Gimp:*:*', 'state=pseudo_tiled')])
+        self.assertIn('Gimp:*:*', state['warning'])
+        self.assertIn('next bspwm restart', state['warning'])
+
+    def test_unchanged_one_shot_rules_are_not_added_again(self):
+        check, commands = helper['check_rule'], helper['rule_commands']
+        once = check({'class': 'kitty', 'oneShot': True, 'effects': {'state': 'floating'}})
+        tiled = check({'class': 'Gimp', 'effects': {'state': 'tiled'}})
+        removals, _, additions, _ = commands([once, tiled], [once, tiled])
+        self.assertEqual(removals, [('rule', '-r', 'Gimp:*:*')])
+        self.assertEqual(additions, [('rule', '-a', 'Gimp:*:*', 'state=tiled')])
+        edited = check({'class': 'kitty', 'oneShot': True, 'effects': {'state': 'tiled'}})
+        removals, _, additions, _ = commands([once, tiled], [edited, tiled])
+        self.assertEqual(removals, [('rule', '-r', 'kitty:*:*'), ('rule', '-r', 'Gimp:*:*')])
+        self.assertEqual(additions, [('rule', '-a', 'kitty:*:*', '-o', 'state=tiled'),
+                                     ('rule', '-a', 'Gimp:*:*', 'state=tiled')])
 
 
 if __name__ == "__main__":

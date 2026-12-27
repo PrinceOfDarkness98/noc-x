@@ -44,6 +44,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -372,6 +373,31 @@ void Application::initIpc() {
     }
     return "ok\n";
   });
+
+  const auto systemSettingsCommand = [this](std::string_view name, auto action) {
+    return [this, name, action](const std::string& args) -> std::string {
+      if (!args.empty()) {
+        return std::format("error: {} takes no arguments\n", name);
+      }
+      if (!m_systemSettingsWindow.featureEnabled()) {
+        return "error: the System Settings window is disabled; set [system_settings] enabled = true\n";
+      }
+      if (!m_systemSettingsWindow.x11Available()) {
+        return "error: System Settings requires an X11 session\n";
+      }
+      action();
+      return "ok\n";
+    };
+  };
+  m_ipcService.bind(noctalia::cli::msg::systemSettingsOpen, systemSettingsCommand("system-settings-open", [this] {
+                      m_systemSettingsWindow.open();
+                    }));
+  m_ipcService.bind(noctalia::cli::msg::systemSettingsClose, systemSettingsCommand("system-settings-close", [this] {
+                      m_systemSettingsWindow.close();
+                    }));
+  m_ipcService.bind(noctalia::cli::msg::systemSettingsToggle, systemSettingsCommand("system-settings-toggle", [this] {
+                      m_systemSettingsWindow.toggle();
+                    }));
 
   m_ipcService.bindCycle(noctalia::cli::msg::workspaceSwitch, [this](const std::string& args) -> std::string {
     const auto parts = noctalia::ipc::splitWords(args);

@@ -492,6 +492,11 @@ location = "https://example.invalid/bad"
     c.hooks.commands[0] = {"notify-send hi"};
     c.hooks.commands[2] = {"cmd-a", "cmd-b"};
     c.idle.preActionFadeSeconds = 3.0F;
+    c.idle.manageScreenBlanking = true;
+    c.idle.screenBlankSeconds = 300;
+    c.idle.dpmsStandbySeconds = 0;
+    c.idle.dpmsSuspendSeconds = 900;
+    c.idle.dpmsOffSeconds = 1200;
     // Explicit normalized actions so normalizeIdleBehaviorAction is a no-op on read.
     c.idle.behaviors = {
         {"dim", true, 60, "lock", "", "", true},
@@ -510,6 +515,7 @@ location = "https://example.invalid/bad"
         {"DP-1", true, colorSpecFromConfigString("#00ff00"), std::string("/srv/wp1"), std::nullopt, std::nullopt},
     };
     c.accessibility.uiScale = 1.25F;
+    c.systemSettings.enabled = true;
     c.shell.buttonBorders = false;
     c.shell.showCloseButtons = false;
     c.shell.fontFamily = "Inter";

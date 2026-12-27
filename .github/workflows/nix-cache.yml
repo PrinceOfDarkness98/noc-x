@@ -1,0 +1,34 @@
+name: Build and cache Noc-X
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'PrinceOfDarkness98/noc-x'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: cachix/install-nix-action@v32
+
+      - uses: cachix/cachix-action@v18
+        with:
+          name: princeofdarkness98
+          skipPush: 'true'
+
+      - name: Build Noc-X
+        run: |
+          nix build -L --no-link --print-out-paths \
+            "github:${GITHUB_REPOSITORY}/${GITHUB_SHA}#noc-x" \
+            > "$RUNNER_TEMP/noc-x-store-paths"
+
+      - name: Publish Noc-X to Cachix
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?Set the CACHIX_AUTH_TOKEN repository secret}"
+          cachix push princeofdarkness98 < "$RUNNER_TEMP/noc-x-store-paths"
