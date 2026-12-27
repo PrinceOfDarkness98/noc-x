@@ -28,7 +28,7 @@ jobs:
 
       - name: Publish Noc-X to Cachix
         env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX }}
         run: |
-          : "${CACHIX_AUTH_TOKEN:?Set the CACHIX_AUTH_TOKEN repository secret}"
+          : "${CACHIX_AUTH_TOKEN:?Set the CACHIX repository secret to a Cachix write token}"
           cachix push princeofdarkness98 < "$RUNNER_TEMP/noc-x-store-paths"
