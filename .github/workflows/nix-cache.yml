@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      source_rev:
+        description: Noc-X commit SHA (defaults to the workflow commit)
+        type: string
+      nixpkgs_rev:
+        description: nixpkgs commit SHA (defaults to the Noc-X flake lock)
+        type: string
 
 permissions:
   contents: read
@@ -21,9 +28,16 @@ jobs:
           skipPush: 'true'
 
       - name: Build Noc-X
+        env:
+          NOC_X_REV: ${{ inputs.source_rev || github.sha }}
+          NIXPKGS_REV: ${{ inputs.nixpkgs_rev }}
         run: |
-          nix build -L --no-link --print-out-paths \
-            "github:${GITHUB_REPOSITORY}/${GITHUB_SHA}#noc-x" \
+          nix_args=()
+          if [[ -n "$NIXPKGS_REV" ]]; then
+            nix_args+=(--override-input nixpkgs "github:NixOS/nixpkgs/$NIXPKGS_REV")
+          fi
+          nix build -L --no-link --print-out-paths "${nix_args[@]}" \
+            "github:${GITHUB_REPOSITORY}/${NOC_X_REV}#noc-x" \
             > "$RUNNER_TEMP/noc-x-store-paths"
 
       - name: Publish Noc-X to Cachix
