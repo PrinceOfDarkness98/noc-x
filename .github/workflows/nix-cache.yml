@@ -32,12 +32,29 @@ jobs:
           NOC_X_REV: ${{ inputs.source_rev || github.sha }}
           NIXPKGS_REV: ${{ inputs.nixpkgs_rev }}
         run: |
-          nix_args=()
+          source="github:${GITHUB_REPOSITORY}/${NOC_X_REV}"
           if [[ -n "$NIXPKGS_REV" ]]; then
-            nix_args+=(--override-input nixpkgs "github:NixOS/nixpkgs/$NIXPKGS_REV")
+            if [[ ! "$NOC_X_REV" =~ ^[0-9a-f]{40}$ || ! "$NIXPKGS_REV" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Use full commit SHAs for both revisions." >&2
+              exit 1
+            fi
+            # Match NixOS's follows relationship and preserve Noc-X's commit metadata.
+            wrapper="$(mktemp -d "$RUNNER_TEMP/noc-x-flake.XXXXXX")"
+            cat > "$wrapper/flake.nix" <<EOF
+          {
+            inputs.nixpkgs.url = "github:NixOS/nixpkgs/$NIXPKGS_REV";
+            inputs.noc-x = {
+              url = "$source";
+              inputs.nixpkgs.follows = "nixpkgs";
+            };
+            outputs = { self, nixpkgs, noc-x }: {
+              packages.x86_64-linux.noc-x = noc-x.packages.x86_64-linux.noc-x;
+            };
+          }
+          EOF
+            source="path:$wrapper"
           fi
-          nix build -L --no-link --print-out-paths "${nix_args[@]}" \
-            "github:${GITHUB_REPOSITORY}/${NOC_X_REV}#noc-x" \
+          nix build -L --no-link --print-out-paths "$source#noc-x" \
             > "$RUNNER_TEMP/noc-x-store-paths"
 
       - name: Publish Noc-X to Cachix
